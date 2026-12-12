@@ -185,6 +185,39 @@
       font-size: 1em;
     }
     .hidden { display: none; }
+
+    /* Confirmação dentro da página */
+    .confirmar-fundo {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .confirmar-fundo[hidden] { display: none; }
+    .confirmar-caixa {
+      background: #fff;
+      border-top: 6px solid #D9B030;
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    }
+    .confirmar-caixa p {
+      font-size: 1.12em;
+      margin: 0 0 8px;
+      color: #333;
+    }
+    .confirmar-caixa button.voltar {
+      background-color: #fff;
+      color: #8B690D;
+      border: 2px solid #D9B030;
+    }
   </style>
 </head>
 <body>
@@ -305,6 +338,27 @@
     var servicosAtuais = []; // [{id, name, price, label}]
 
     // ---------- Ajudantes ----------
+
+    // Pergunta de confirmação dentro da própria página (botões grandes,
+    // sem o aviso do navegador). Resolve true (confirmou) ou false (voltou).
+    function confirmar(pergunta) {
+      return new Promise(function (resolve) {
+        var fundo = document.getElementById('confirmar');
+        document.getElementById('confirmar-texto').textContent = pergunta;
+        fundo.hidden = false;
+        function fechar(resposta) {
+          fundo.hidden = true;
+          document.getElementById('confirmar-sim').onclick = null;
+          document.getElementById('confirmar-nao').onclick = null;
+          fundo.onclick = null;
+          resolve(resposta);
+        }
+        document.getElementById('confirmar-sim').onclick = function () { fechar(true); };
+        document.getElementById('confirmar-nao').onclick = function () { fechar(false); };
+        fundo.onclick = function (e) { if (e.target === fundo) fechar(false); };
+        document.getElementById('confirmar-sim').focus();
+      });
+    }
 
     function mostrarMsg(id, texto, tipo) {
       var el = document.getElementById(id);
@@ -453,7 +507,7 @@
           var pergunta = ehAgendamento
             ? 'Cancelar o agendamento de ' + item.name + ' no dia ' + formatarData(item.date) + ' às ' + item.time + '? O horário volta a ficar livre no site.'
             : 'Desbloquear o horário ' + formatarData(item.date) + ' às ' + item.time + '? Ele volta a aparecer no site.';
-          if (!confirm(pergunta)) return;
+          if (!(await confirmar(pergunta))) return;
           btn.disabled = true;
           try {
             await chamar('cancel', { date: item.date, time: item.time });
@@ -543,7 +597,7 @@
         btn.className = 'sec';
         btn.textContent = 'Desbloquear este dia';
         btn.addEventListener('click', async function () {
-          if (!confirm('Desbloquear o dia ' + formatarData(dia.date) + '? Os horários voltam a aparecer no site.')) return;
+          if (!(await confirmar('Desbloquear o dia ' + formatarData(dia.date) + '? Os horários voltam a aparecer no site.'))) return;
           btn.disabled = true;
           try {
             await chamar('unblock-day', { date: dia.date });
@@ -564,7 +618,7 @@
       var motivo = document.getElementById('bd-motivo').value.trim();
       mostrarMsg('msg-bloquear-dia', '');
       if (!data) { mostrarMsg('msg-bloquear-dia', 'Escolha a data do dia que você quer bloquear.', 'erro'); return; }
-      if (!confirm('Bloquear o dia ' + formatarData(data) + ' inteiro? Ninguém vai conseguir agendar nesse dia.')) return;
+      if (!(await confirmar('Bloquear o dia ' + formatarData(data) + ' inteiro? Ninguém vai conseguir agendar nesse dia.'))) return;
       var btn = document.getElementById('btn-bloquear-dia');
       btn.disabled = true;
       btn.textContent = 'Bloqueando...';
@@ -591,7 +645,7 @@
       var motivo = document.getElementById('b-motivo').value.trim();
       mostrarMsg('msg-bloquear-horario', '');
       if (!data) { mostrarMsg('msg-bloquear-horario', 'Escolha a data.', 'erro'); return; }
-      if (!confirm('Bloquear o horário ' + formatarData(data) + ' às ' + hora + '? Ele some do site.')) return;
+      if (!(await confirmar('Bloquear o horário ' + formatarData(data) + ' às ' + hora + '? Ele some do site.'))) return;
       var btn = document.getElementById('btn-bloquear-horario');
       btn.disabled = true;
       btn.textContent = 'Bloqueando...';
@@ -638,9 +692,9 @@
       btnApagar.type = 'button';
       btnApagar.className = 'apagar';
       btnApagar.textContent = 'Apagar procedimento';
-      btnApagar.addEventListener('click', function () {
+      btnApagar.addEventListener('click', async function () {
         var nome = inputNome.value.trim() || 'este procedimento';
-        if (!confirm('Apagar "' + nome + '" da lista? Ele some do site quando você salvar.')) return;
+        if (!(await confirmar('Apagar "' + nome + '" da lista? Ele some do site quando você salvar.'))) return;
         div.remove();
         mostrarMsg('msg-procedimentos', 'Procedimento tirado da lista. Toque em Salvar procedimentos para valer no site.', 'ok');
       });
@@ -727,7 +781,7 @@
         btn.className = 'apagar';
         btn.textContent = 'Apagar foto';
         btn.addEventListener('click', async function () {
-          if (!confirm('Apagar esta foto da galeria? Ela some do site.')) return;
+          if (!(await confirmar('Apagar esta foto da galeria? Ela some do site.'))) return;
           btn.disabled = true;
           btn.textContent = 'Apagando...';
           try {
@@ -900,5 +954,14 @@
       if (arquivo) enviarFoto(arquivo);
     });
   </script>
+
+  <!-- Confirmação dentro da página -->
+  <div id="confirmar" class="confirmar-fundo" hidden>
+    <div class="confirmar-caixa" role="dialog" aria-modal="true">
+      <p id="confirmar-texto"></p>
+      <button type="button" id="confirmar-sim">Sim, confirmar</button>
+      <button type="button" id="confirmar-nao" class="voltar">Voltar</button>
+    </div>
+  </div>
 </body>
 </html>
