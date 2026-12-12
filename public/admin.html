@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Área da Raíssa — Alto Padrão</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #fffdf5;
+      color: #333;
+      font-size: 17px;
+    }
+    header {
+      background-color: #fff;
+      color: #D9B030;
+      text-align: center;
+      padding: 26px 20px 6px;
+    }
+    header h1 {
+      font-size: 1.9em;
+      margin: 0;
+    }
+    header p {
+      font-size: 1.05em;
+      margin: 6px 0 0;
+      color: #8B690D;
+    }
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+    .secao {
+      background-color: #fff;
+      border: 1px solid #f0e2b6;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(139, 105, 13, 0.08);
+      padding: 20px 18px 22px;
+      margin: 18px 0;
+    }
+    .secao h2 {
+      color: #8B690D;
+      font-size: 1.35em;
+      margin: 0 0 4px;
+    }
+    .secao .explicacao {
+      color: #666;
+      margin: 0 0 14px;
+      font-size: 0.98em;
+    }
+    .secao h3 {
+      color: #8B690D;
+      font-size: 1.1em;
+      margin: 22px 0 4px;
+    }
+    label {
+      display: block;
+      margin: 14px 0 5px;
+      font-weight: bold;
+    }
+    input, select {
+      width: 100%;
+      padding: 13px 12px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      background-color: #fff;
+    }
+    button, .botao-arquivo {
+      display: block;
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 16px;
+      margin-top: 16px;
+      border: none;
+      border-radius: 12px;
+      background-color: #8B690D;
+      color: #fff;
+      font-size: 1.08em;
+      font-weight: bold;
+      text-align: center;
+      cursor: pointer;
+    }
+    button.sec, .botao-arquivo {
+      background-color: #D9B030;
+    }
+    button.apagar {
+      background-color: #fff;
+      color: #b3261e;
+      border: 2px solid #b3261e;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .msg {
+      min-height: 1.3em;
+      margin: 12px 0 0;
+      font-weight: bold;
+      text-align: center;
+    }
+    .msg.ok { color: #2e7d32; }
+    .msg.erro { color: #b3261e; }
+    .card {
+      border: 1px solid #f0e2b6;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+      background-color: #fffdf5;
+    }
+    .card .linha { margin: 3px 0; }
+    .card .quando {
+      font-size: 1.12em;
+      font-weight: bold;
+      color: #8B690D;
+    }
+    .badge {
+      display: inline-block;
+      background-color: #D9B030;
+      color: #fff;
+      border-radius: 12px;
+      padding: 2px 12px;
+      font-size: 0.82em;
+      font-weight: bold;
+      vertical-align: middle;
+    }
+    .badge.bloqueado { background-color: #999; }
+    .card button, .card a.botao-link {
+      min-height: 50px;
+      margin-top: 12px;
+    }
+    a.botao-link {
+      display: block;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background-color: #25d366;
+      color: #fff;
+      font-size: 1.05em;
+      font-weight: bold;
+      text-align: center;
+      text-decoration: none;
+    }
+    .vazio {
+      text-align: center;
+      color: #777;
+      margin: 16px 0 4px;
+    }
+    .procedimento {
+      border: 1px solid #f0e2b6;
+      border-radius: 12px;
+      padding: 12px 14px 16px;
+      margin: 12px 0;
+      background-color: #fffdf5;
+    }
+    .procedimento label { margin-top: 10px; }
+    .dica {
+      color: #666;
+      font-size: 0.95em;
+      margin: 12px 0 0;
+    }
+    .fotos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .foto {
+      border: 1px solid #f0e2b6;
+      border-radius: 12px;
+      padding: 8px;
+      background-color: #fffdf5;
+    }
+    .foto img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+    }
+    .foto button {
+      min-height: 48px;
+      margin-top: 8px;
+      font-size: 1em;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Área da Raíssa</h1>
+    <p>Alto Padrão — Nail Design</p>
+  </header>
+  <main>
+    <!-- Entrada com senha -->
+    <div id="login" class="secao">
+      <h2>Entrar</h2>
+      <p class="explicacao">Digite sua senha para ver e cuidar dos agendamentos do site.</p>
+      <label for="senha">Senha:</label>
+      <input type="password" id="senha" autocomplete="current-password" />
+      <button id="btn-entrar">Entrar</button>
+      <p class="msg" id="msg-login"></p>
+    </div>
+
+    <div id="painel" class="hidden">
+      <!-- 1. Agendamentos -->
+      <section class="secao">
+        <h2>Agendamentos</h2>
+        <p class="explicacao">Veja quem agendou e cancele se precisar.</p>
+        <label for="mes">Mês:</label>
+        <input type="month" id="mes" />
+        <button id="btn-carregar" class="sec">Ver agendamentos do mês</button>
+        <p class="msg" id="msg-agendamentos"></p>
+        <div id="lista-agendamentos"></div>
+      </section>
+
+      <!-- 2. Agendar para uma cliente -->
+      <section class="secao">
+        <h2>Agendar para uma cliente</h2>
+        <p class="explicacao">Marque um horário para uma cliente que pediu pelo WhatsApp.</p>
+        <label for="a-data">Data:</label>
+        <input type="date" id="a-data" />
+        <label for="a-hora">Horário:</label>
+        <select id="a-hora">
+          <option value="08:30">08:30</option>
+          <option value="10:30">10:30</option>
+          <option value="13:30">13:30</option>
+          <option value="15:30">15:30</option>
+          <option value="17:30">17:30</option>
+          <option value="19:30">19:30</option>
+        </select>
+        <label for="a-nome">Nome da cliente:</label>
+        <input type="text" id="a-nome" placeholder="Nome completo" />
+        <label for="a-telefone">WhatsApp da cliente:</label>
+        <input type="tel" id="a-telefone" placeholder="(DDD) 99999-9999" />
+        <label for="a-procedimento">Procedimento:</label>
+        <select id="a-procedimento"></select>
+        <button id="btn-agendar">Agendar para a cliente</button>
+        <p class="msg" id="msg-agendar"></p>
+      </section>
+
+      <!-- 3. Bloquear dia ou horário -->
+      <section class="secao">
+        <h2>Bloquear dia ou horário</h2>
+        <p class="explicacao">Feche um dia inteiro ou um horário para ninguém agendar.</p>
+
+        <h3>Fechar um dia inteiro</h3>
+        <p class="explicacao">Para folga, compromisso ou consulta: nesse dia, nenhum horário aparece no site.</p>
+        <label for="bd-data">Data:</label>
+        <input type="date" id="bd-data" />
+        <label for="bd-motivo">Motivo (se quiser):</label>
+        <input type="text" id="bd-motivo" placeholder="Ex.: folga, consulta médica" />
+        <button id="btn-bloquear-dia">Bloquear o dia todo</button>
+        <p class="msg" id="msg-bloquear-dia"></p>
+        <div id="lista-dias-bloqueados"></div>
+
+        <h3>Fechar só um horário</h3>
+        <p class="explicacao">Para fechar um horário só, sem fechar o dia todo.</p>
+        <label for="b-data">Data:</label>
+        <input type="date" id="b-data" />
+        <label for="b-hora">Horário:</label>
+        <select id="b-hora">
+          <option value="08:30">08:30</option>
+          <option value="10:30">10:30</option>
+          <option value="13:30">13:30</option>
+          <option value="15:30">15:30</option>
+          <option value="17:30">17:30</option>
+          <option value="19:30">19:30</option>
+        </select>
+        <label for="b-motivo">Motivo (se quiser):</label>
+        <input type="text" id="b-motivo" placeholder="Ex.: compromisso" />
+        <button id="btn-bloquear-horario">Bloquear este horário</button>
+        <p class="msg" id="msg-bloquear-horario"></p>
+      </section>
+
+      <!-- 4. Procedimentos e valores -->
+      <section class="secao">
+        <h2>Procedimentos e valores</h2>
+        <p class="explicacao">Adicione, edite ou apague procedimentos e mude os valores.</p>
+        <p class="dica">O valor é opcional: se deixar vazio, o site mostra só o nome do procedimento. Depois de editar, toque em <strong>Salvar procedimentos</strong> para valer no site.</p>
+        <div id="lista-procedimentos"></div>
+        <button id="btn-adicionar-procedimento" class="sec">Adicionar procedimento</button>
+        <button id="btn-salvar-procedimentos">Salvar procedimentos</button>
+        <p class="msg" id="msg-procedimentos"></p>
+      </section>
+
+      <!-- 5. Fotos da galeria -->
+      <section class="secao">
+        <h2>Fotos da galeria</h2>
+        <p class="explicacao">Adicione foto nova do seu trabalho ou apague uma foto antiga.</p>
+        <p class="dica">A foto nova entra em primeiro lugar na galeria do site.</p>
+        <label class="botao-arquivo" for="foto-arquivo">Adicionar foto nova</label>
+        <input type="file" id="foto-arquivo" accept="image/*" class="hidden" />
+        <p class="msg" id="msg-fotos"></p>
+        <div id="lista-fotos" class="fotos"></div>
+      </section>
+
+      <button id="btn-sair" class="sec">Sair</button>
+    </div>
+  </main>
+
+  <script>
+    var senha = '';
+    var servicosAtuais = []; // [{id, name, price, label}]
+
+    // ---------- Ajudantes ----------
+
+    function mostrarMsg(id, texto, tipo) {
+      var el = document.getElementById(id);
+      el.textContent = texto || '';
+      el.className = 'msg' + (tipo ? ' ' + tipo : '');
+    }
+
+    function formatarData(iso) {
+      var partes = String(iso).split('-');
+      return partes[2] + '/' + partes[1] + '/' + partes[0];
+    }
+
+    function hojeISO() {
+      var hoje = new Date();
+      var mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      var dia = String(hoje.getDate()).padStart(2, '0');
+      return hoje.getFullYear() + '-' + mes + '-' + dia;
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Traduz os códigos de erro do servidor para português claro.
+    function mensagemErro(data) {
+      switch (data && data.error) {
+        case 'taken':
+          return 'Esse horário já está ocupado. Escolha outro horário.';
+        case 'blocked-day':
+          return 'Esse dia está bloqueado. Desbloqueie o dia ou escolha outra data.';
+        case 'booked':
+          return 'Esse horário já tem um agendamento. Para bloquear, cancele o agendamento primeiro.';
+        case 'invalid date':
+          return 'Escolha uma data válida, de hoje em diante.';
+        case 'invalid time':
+        case 'invalid slot':
+          return 'Escolha um horário válido.';
+        case 'missing fields':
+          return 'Preencha todos os campos.';
+        case 'field too long':
+          return 'Algum campo está muito longo. Confira e tente de novo.';
+        case 'invalid-price':
+          return 'O valor de "' + (data.service || 'um procedimento') + '" não está certo. Escreva assim: 85,00';
+        case 'invalid service name':
+        case 'invalid services':
+          return 'Confira os procedimentos: todos precisam ter nome.';
+        case 'image-too-large':
+          return 'Essa foto ficou muito grande. Tente outra foto.';
+        case 'invalid-image':
+        case 'invalid photo':
+          return 'Não consegui ler essa foto. Tente outra foto.';
+        case 'photo-not-found':
+          return 'Essa foto já não estava na galeria. Atualizei a lista para você.';
+        default:
+          return 'Algo deu errado. Tente de novo daqui a pouco.';
+      }
+    }
+
+    async function chamar(action, extra) {
+      var resp;
+      try {
+        resp = await fetch('/api/admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ action: action, password: senha }, extra || {}))
+        });
+      } catch (e) {
+        throw new Error('Sem conexão com o site. Confira sua internet e tente de novo.');
+      }
+      var data = await resp.json().catch(function () { return {}; });
+      if (resp.status === 401) {
+        var erroSenha = new Error('Senha incorreta.');
+        erroSenha.code = 'unauthorized';
+        throw erroSenha;
+      }
+      if (!resp.ok) {
+        var erro = new Error(mensagemErro(data));
+        erro.code = data.error;
+        throw erro;
+      }
+      return data;
+    }
+
+    // Se a senha parar de ser aceita, volta para a tela de entrada.
+    function tratarErro(e, msgId) {
+      if (e && e.code === 'unauthorized') {
+        sair();
+        mostrarMsg('msg-login', 'Sua senha não foi aceita. Entre de novo.', 'erro');
+        return;
+      }
+      mostrarMsg(msgId, e.message, 'erro');
+    }
+
+    // ---------- 1. Agendamentos ----------
+
+    async function carregarAgendamentos() {
+      var mes = document.getElementById('mes').value;
+      if (!mes) return;
+      var data = await chamar('list', { month: mes });
+      var lista = document.getElementById('lista-agendamentos');
+      lista.innerHTML = '';
+      if (!data.items || data.items.length === 0) {
+        lista.innerHTML = '<p class="vazio">Nenhum agendamento neste mês.</p>';
+        return;
+      }
+      data.items.forEach(function (item) {
+        var card = document.createElement('div');
+        card.className = 'card';
+        var ehAgendamento = item.type === 'booking';
+        var badge = ehAgendamento
+          ? '<span class="badge">Agendamento</span>'
+          : '<span class="badge bloqueado">Horário bloqueado</span>';
+        var html = '<div class="linha quando">' + formatarData(item.date) + ' às ' + escapeHtml(item.time) + ' ' + badge + '</div>';
+        if (ehAgendamento) {
+          html += '<div class="linha">Cliente: <strong>' + escapeHtml(item.name) + '</strong></div>';
+          html += '<div class="linha">WhatsApp: ' + escapeHtml(item.phone) + '</div>';
+          html += '<div class="linha">Procedimento: ' + escapeHtml(item.service) + '</div>';
+          if (item.coupon) html += '<div class="linha">Cupom: ' + escapeHtml(item.coupon) + '</div>';
+        } else if (item.reason) {
+          html += '<div class="linha">Motivo: ' + escapeHtml(item.reason) + '</div>';
+        }
+        card.innerHTML = html;
+
+        if (ehAgendamento) {
+          var digitos = String(item.phone || '').replace(/\D/g, '');
+          if (digitos) {
+            var numero = digitos.startsWith('55') ? digitos : '55' + digitos;
+            var link = document.createElement('a');
+            link.className = 'botao-link';
+            link.href = 'https://wa.me/' + numero;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = 'Chamar no WhatsApp';
+            card.appendChild(link);
+          }
+        }
+
+        var btn = document.createElement('button');
+        btn.className = 'apagar';
+        btn.textContent = ehAgendamento ? 'Cancelar agendamento' : 'Desbloquear horário';
+        btn.addEventListener('click', async function () {
+          var pergunta = ehAgendamento
+            ? 'Cancelar o agendamento de ' + item.name + ' no dia ' + formatarData(item.date) + ' às ' + item.time + '? O horário volta a ficar livre no site.'
+            : 'Desbloquear o horário ' + formatarData(item.date) + ' às ' + item.time + '? Ele volta a aparecer no site.';
+          if (!confirm(pergunta)) return;
+          btn.disabled = true;
+          try {
+            await chamar('cancel', { date: item.date, time: item.time });
+            mostrarMsg('msg-agendamentos',
+              ehAgendamento ? 'Agendamento cancelado. O horário ficou livre no site.' : 'Horário desbloqueado.',
+              'ok');
+            await carregarAgendamentos();
+          } catch (e) {
+            btn.disabled = false;
+            tratarErro(e, 'msg-agendamentos');
+          }
+        });
+        card.appendChild(btn);
+        lista.appendChild(card);
+      });
+    }
+
+    // ---------- 2. Agendar para uma cliente ----------
+
+    function preencherProcedimentosDoAgendamento() {
+      var select = document.getElementById('a-procedimento');
+      var escolhido = select.value;
+      select.innerHTML = '';
+      servicosAtuais.forEach(function (s) {
+        var opt = document.createElement('option');
+        opt.value = s.label;
+        opt.text = s.label;
+        select.appendChild(opt);
+      });
+      if (escolhido) select.value = escolhido;
+    }
+
+    async function agendarParaCliente() {
+      var data = document.getElementById('a-data').value;
+      var hora = document.getElementById('a-hora').value;
+      var nome = document.getElementById('a-nome').value.trim();
+      var telefone = document.getElementById('a-telefone').value.trim();
+      var procedimento = document.getElementById('a-procedimento').value;
+      mostrarMsg('msg-agendar', '');
+      if (!data) { mostrarMsg('msg-agendar', 'Escolha a data.', 'erro'); return; }
+      if (!nome) { mostrarMsg('msg-agendar', 'Escreva o nome da cliente.', 'erro'); return; }
+      if (!telefone) { mostrarMsg('msg-agendar', 'Escreva o WhatsApp da cliente.', 'erro'); return; }
+      if (!procedimento) { mostrarMsg('msg-agendar', 'Escolha o procedimento.', 'erro'); return; }
+      var btn = document.getElementById('btn-agendar');
+      btn.disabled = true;
+      btn.textContent = 'Agendando...';
+      try {
+        await chamar('book', {
+          date: data, time: hora, name: nome, phone: telefone, service: procedimento
+        });
+        mostrarMsg('msg-agendar',
+          'Pronto! ' + nome + ' está agendada para ' + formatarData(data) + ' às ' + hora + '.',
+          'ok');
+        document.getElementById('a-nome').value = '';
+        document.getElementById('a-telefone').value = '';
+        // Mostra o mês do agendamento na lista, para ela conferir.
+        document.getElementById('mes').value = data.slice(0, 7);
+        await carregarAgendamentos();
+      } catch (e) {
+        tratarErro(e, 'msg-agendar');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Agendar para a cliente';
+      }
+    }
+
+    // ---------- 3. Bloquear dia ou horário ----------
+
+    async function carregarDiasBloqueados() {
+      var data = await chamar('list-blocked-days', {});
+      var lista = document.getElementById('lista-dias-bloqueados');
+      lista.innerHTML = '';
+      if (!data.blockedDays || data.blockedDays.length === 0) {
+        lista.innerHTML = '<p class="vazio">Nenhum dia bloqueado.</p>';
+        return;
+      }
+      var titulo = document.createElement('h3');
+      titulo.textContent = 'Dias bloqueados';
+      lista.appendChild(titulo);
+      data.blockedDays.forEach(function (dia) {
+        var card = document.createElement('div');
+        card.className = 'card';
+        var html = '<div class="linha quando">' + formatarData(dia.date) + ' <span class="badge bloqueado">Dia bloqueado</span></div>';
+        if (dia.reason) html += '<div class="linha">Motivo: ' + escapeHtml(dia.reason) + '</div>';
+        card.innerHTML = html;
+        var btn = document.createElement('button');
+        btn.className = 'sec';
+        btn.textContent = 'Desbloquear este dia';
+        btn.addEventListener('click', async function () {
+          if (!confirm('Desbloquear o dia ' + formatarData(dia.date) + '? Os horários voltam a aparecer no site.')) return;
+          btn.disabled = true;
+          try {
+            await chamar('unblock-day', { date: dia.date });
+            mostrarMsg('msg-bloquear-dia', 'Dia ' + formatarData(dia.date) + ' desbloqueado.', 'ok');
+            await carregarDiasBloqueados();
+          } catch (e) {
+            btn.disabled = false;
+            tratarErro(e, 'msg-bloquear-dia');
+          }
+        });
+        card.appendChild(btn);
+        lista.appendChild(card);
+      });
+    }
+
+    async function bloquearDia() {
+      var data = document.getElementById('bd-data').value;
+      var motivo = document.getElementById('bd-motivo').value.trim();
+      mostrarMsg('msg-bloquear-dia', '');
+      if (!data) { mostrarMsg('msg-bloquear-dia', 'Escolha a data do dia que você quer bloquear.', 'erro'); return; }
+      if (!confirm('Bloquear o dia ' + formatarData(data) + ' inteiro? Ninguém vai conseguir agendar nesse dia.')) return;
+      var btn = document.getElementById('btn-bloquear-dia');
+      btn.disabled = true;
+      btn.textContent = 'Bloqueando...';
+      try {
+        var resp = await chamar('block-day', { date: data, reason: motivo });
+        var texto = 'Dia ' + formatarData(data) + ' bloqueado. Nenhum horário desse dia aparece no site.';
+        if (resp.existingBookings > 0) {
+          texto += ' Atenção: já havia ' + resp.existingBookings + ' agendamento(s) nesse dia. Eles continuam marcados — cancele na lista de agendamentos se precisar.';
+        }
+        mostrarMsg('msg-bloquear-dia', texto, 'ok');
+        document.getElementById('bd-motivo').value = '';
+        await carregarDiasBloqueados();
+      } catch (e) {
+        tratarErro(e, 'msg-bloquear-dia');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Bloquear o dia todo';
+      }
+    }
+
+    async function bloquearHorario() {
+      var data = document.getElementById('b-data').value;
+      var hora = document.getElementById('b-hora').value;
+      var motivo = document.getElementById('b-motivo').value.trim();
+      mostrarMsg('msg-bloquear-horario', '');
+      if (!data) { mostrarMsg('msg-bloquear-horario', 'Escolha a data.', 'erro'); return; }
+      if (!confirm('Bloquear o horário ' + formatarData(data) + ' às ' + hora + '? Ele some do site.')) return;
+      var btn = document.getElementById('btn-bloquear-horario');
+      btn.disabled = true;
+      btn.textContent = 'Bloqueando...';
+      try {
+        await chamar('block', { date: data, time: hora, reason: motivo });
+        mostrarMsg('msg-bloquear-horario',
+          'Horário ' + formatarData(data) + ' às ' + hora + ' bloqueado. Ele não aparece mais no site.',
+          'ok');
+        document.getElementById('b-motivo').value = '';
+        await carregarAgendamentos();
+      } catch (e) {
+        tratarErro(e, 'msg-bloquear-horario');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Bloquear este horário';
+      }
+    }
+
+    // ---------- 4. Procedimentos e valores ----------
+
+    function linhaProcedimento(servico) {
+      var div = document.createElement('div');
+      div.className = 'procedimento';
+      div.setAttribute('data-id', servico.id || '');
+
+      var labelNome = document.createElement('label');
+      labelNome.textContent = 'Nome do procedimento:';
+      var inputNome = document.createElement('input');
+      inputNome.type = 'text';
+      inputNome.className = 'proc-nome';
+      inputNome.value = servico.name || '';
+      inputNome.placeholder = 'Ex.: Blindagem';
+
+      var labelValor = document.createElement('label');
+      labelValor.textContent = 'Valor (se quiser mostrar):';
+      var inputValor = document.createElement('input');
+      inputValor.type = 'text';
+      inputValor.className = 'proc-valor';
+      inputValor.setAttribute('inputmode', 'decimal');
+      inputValor.value = servico.price || '';
+      inputValor.placeholder = 'Ex.: 85,00';
+
+      var btnApagar = document.createElement('button');
+      btnApagar.type = 'button';
+      btnApagar.className = 'apagar';
+      btnApagar.textContent = 'Apagar procedimento';
+      btnApagar.addEventListener('click', function () {
+        var nome = inputNome.value.trim() || 'este procedimento';
+        if (!confirm('Apagar "' + nome + '" da lista? Ele some do site quando você salvar.')) return;
+        div.remove();
+        mostrarMsg('msg-procedimentos', 'Procedimento tirado da lista. Toque em Salvar procedimentos para valer no site.', 'ok');
+      });
+
+      div.appendChild(labelNome);
+      div.appendChild(inputNome);
+      div.appendChild(labelValor);
+      div.appendChild(inputValor);
+      div.appendChild(btnApagar);
+      return div;
+    }
+
+    function desenharProcedimentos() {
+      var lista = document.getElementById('lista-procedimentos');
+      lista.innerHTML = '';
+      servicosAtuais.forEach(function (s) {
+        lista.appendChild(linhaProcedimento(s));
+      });
+    }
+
+    async function carregarProcedimentos() {
+      var resp = await fetch('/api/services');
+      var data = await resp.json();
+      servicosAtuais = (data && data.services) || [];
+      desenharProcedimentos();
+      preencherProcedimentosDoAgendamento();
+    }
+
+    async function salvarProcedimentos() {
+      mostrarMsg('msg-procedimentos', '');
+      var linhas = document.querySelectorAll('#lista-procedimentos .procedimento');
+      var servicos = [];
+      for (var i = 0; i < linhas.length; i++) {
+        var nome = linhas[i].querySelector('.proc-nome').value.trim();
+        var valor = linhas[i].querySelector('.proc-valor').value.trim();
+        if (!nome) {
+          mostrarMsg('msg-procedimentos',
+            'Tem um procedimento sem nome na lista. Escreva o nome ou apague ele, depois salve de novo.',
+            'erro');
+          linhas[i].querySelector('.proc-nome').focus();
+          return;
+        }
+        servicos.push({ id: linhas[i].getAttribute('data-id') || '', name: nome, price: valor });
+      }
+      if (servicos.length === 0) {
+        mostrarMsg('msg-procedimentos', 'A lista não pode ficar vazia. Adicione pelo menos um procedimento.', 'erro');
+        return;
+      }
+      var btn = document.getElementById('btn-salvar-procedimentos');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        var resp = await chamar('save-services', { services: servicos });
+        servicosAtuais = resp.services || [];
+        desenharProcedimentos();
+        preencherProcedimentosDoAgendamento();
+        mostrarMsg('msg-procedimentos', 'Procedimentos salvos! Já estão valendo no site.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-procedimentos');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salvar procedimentos';
+      }
+    }
+
+    // ---------- 5. Fotos da galeria ----------
+
+    function desenharFotos(fotos) {
+      var lista = document.getElementById('lista-fotos');
+      lista.innerHTML = '';
+      if (!fotos || fotos.length === 0) {
+        lista.innerHTML = '<p class="vazio">Nenhuma foto na galeria. Adicione a primeira foto do seu trabalho.</p>';
+        return;
+      }
+      fotos.forEach(function (foto) {
+        var div = document.createElement('div');
+        div.className = 'foto';
+        var img = document.createElement('img');
+        img.src = foto.src;
+        img.alt = foto.alt || 'Unha decorada';
+        img.loading = 'lazy';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'apagar';
+        btn.textContent = 'Apagar foto';
+        btn.addEventListener('click', async function () {
+          if (!confirm('Apagar esta foto da galeria? Ela some do site.')) return;
+          btn.disabled = true;
+          btn.textContent = 'Apagando...';
+          try {
+            var resp = await chamar('delete-photo', { id: foto.id });
+            desenharFotos(resp.photos);
+            mostrarMsg('msg-fotos', 'Foto apagada da galeria.', 'ok');
+          } catch (e) {
+            btn.disabled = false;
+            btn.textContent = 'Apagar foto';
+            if (e.code === 'photo-not-found') {
+              carregarFotos().catch(function () {});
+            }
+            tratarErro(e, 'msg-fotos');
+          }
+        });
+        div.appendChild(img);
+        div.appendChild(btn);
+        lista.appendChild(div);
+      });
+    }
+
+    async function carregarFotos() {
+      var resp = await fetch('/api/gallery');
+      var data = await resp.json();
+      desenharFotos((data && data.photos) || []);
+    }
+
+    // Diminui a foto no próprio celular antes de enviar, para o site
+    // continuar leve: no máximo 1200px de largura, JPEG qualidade 0.8.
+    function comprimirFoto(arquivo) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(arquivo);
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          try {
+            function gerar(larguraMax, qualidade) {
+              var escala = Math.min(1, larguraMax / img.naturalWidth);
+              var canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+              canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              return canvas.toDataURL('image/jpeg', qualidade);
+            }
+            var foto = gerar(1200, 0.8);
+            if (foto.length > 3500000) {
+              foto = gerar(900, 0.7); // foto ainda muito grande: reduz mais
+            }
+            resolve(foto);
+          } catch (e) {
+            reject(e);
+          }
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error('nao-leu'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function enviarFoto(arquivo) {
+      mostrarMsg('msg-fotos', 'Preparando a foto, aguarde...');
+      var fotoComprimida;
+      try {
+        fotoComprimida = await comprimirFoto(arquivo);
+      } catch (e) {
+        mostrarMsg('msg-fotos',
+          'Não consegui ler essa foto. Tente outra foto, ou tire um print dela e envie o print.',
+          'erro');
+        return;
+      }
+      mostrarMsg('msg-fotos', 'Enviando a foto, aguarde...');
+      try {
+        var resp = await chamar('add-photo', { image: fotoComprimida });
+        desenharFotos(resp.photos);
+        mostrarMsg('msg-fotos', 'Foto adicionada! Ela já aparece no site, em primeiro lugar na galeria.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-fotos');
+      }
+    }
+
+    // ---------- Entrar / sair ----------
+
+    async function entrar() {
+      senha = document.getElementById('senha').value;
+      mostrarMsg('msg-login', '');
+      if (!senha) {
+        mostrarMsg('msg-login', 'Digite sua senha.', 'erro');
+        return;
+      }
+      var btn = document.getElementById('btn-entrar');
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+      try {
+        document.getElementById('mes').value = hojeISO().slice(0, 7);
+        // A primeira chamada confere a senha; se estiver errada, cai no catch.
+        await carregarAgendamentos();
+        document.getElementById('login').classList.add('hidden');
+        document.getElementById('painel').classList.remove('hidden');
+        // Carrega o resto das seções (sem travar a tela se algo falhar).
+        carregarDiasBloqueados().catch(function (e) { tratarErro(e, 'msg-bloquear-dia'); });
+        carregarProcedimentos().catch(function () {
+          mostrarMsg('msg-procedimentos', 'Não consegui carregar os procedimentos. Confira sua internet e entre de novo.', 'erro');
+        });
+        carregarFotos().catch(function () {
+          mostrarMsg('msg-fotos', 'Não consegui carregar as fotos. Confira sua internet e entre de novo.', 'erro');
+        });
+      } catch (e) {
+        senha = '';
+        mostrarMsg('msg-login',
+          e.code === 'unauthorized' ? 'Senha incorreta. Confira e tente de novo.' : e.message,
+          'erro');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar';
+      }
+    }
+
+    function sair() {
+      senha = '';
+      document.getElementById('senha').value = '';
+      document.getElementById('painel').classList.add('hidden');
+      document.getElementById('login').classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- Ligações dos botões ----------
+
+    (function prepararDatas() {
+      var hoje = hojeISO();
+      ['a-data', 'bd-data', 'b-data'].forEach(function (id) {
+        document.getElementById(id).min = hoje;
+      });
+      document.getElementById('a-data').value = hoje;
+    })();
+
+    document.getElementById('btn-entrar').addEventListener('click', entrar);
+    document.getElementById('senha').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') entrar();
+    });
+    document.getElementById('btn-sair').addEventListener('click', sair);
+
+    document.getElementById('btn-carregar').addEventListener('click', function () {
+      mostrarMsg('msg-agendamentos', '');
+      carregarAgendamentos().catch(function (e) { tratarErro(e, 'msg-agendamentos'); });
+    });
+    document.getElementById('mes').addEventListener('change', function () {
+      mostrarMsg('msg-agendamentos', '');
+      carregarAgendamentos().catch(function (e) { tratarErro(e, 'msg-agendamentos'); });
+    });
+
+    document.getElementById('btn-agendar').addEventListener('click', agendarParaCliente);
+    document.getElementById('btn-bloquear-dia').addEventListener('click', bloquearDia);
+    document.getElementById('btn-bloquear-horario').addEventListener('click', bloquearHorario);
+
+    document.getElementById('btn-adicionar-procedimento').addEventListener('click', function () {
+      var linha = linhaProcedimento({ id: '', name: '', price: '' });
+      document.getElementById('lista-procedimentos').appendChild(linha);
+      linha.querySelector('.proc-nome').focus();
+      mostrarMsg('msg-procedimentos',
+        'Escreva o nome e o valor (se quiser), depois toque em Salvar procedimentos.',
+        'ok');
+    });
+    document.getElementById('btn-salvar-procedimentos').addEventListener('click', salvarProcedimentos);
+
+    document.getElementById('foto-arquivo').addEventListener('change', function (e) {
+      var arquivo = e.target.files && e.target.files[0];
+      e.target.value = ''; // permite escolher a mesma foto de novo
+      if (arquivo) enviarFoto(arquivo);
+    });
+  </script>
+</body>
+</html>

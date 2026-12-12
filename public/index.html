@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=0.9" />
+  <title>Raissa Nail Design</title>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #fff;
+      color: #333;
+    }
+
+    header {
+      background-color: #fff;
+      color: #D9B030;
+      text-align: center;
+      padding: 30px 20px 20px;
+    }
+
+    header img {
+      max-width: 200px;
+      height: auto;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-family: 'Great Vibes', cursive;
+      font-size: 3em;
+      margin: 0;
+    }
+
+    header p {
+      font-size: 1.2em;
+      margin: 10px 0;
+    }
+
+    .btn-whatsapp {
+      display: inline-block;
+      background-color: #D9B038;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 20px;
+      text-decoration: none;
+      margin-top: 10px;
+    }
+
+    .agendamento {
+      background-color: #fff;
+      padding: 30px 20px;
+      text-align: center;
+    }
+
+    .agendamento h2 {
+      color: #bfa76f;
+      margin-bottom: 20px;
+    }
+
+    .agendamento form {
+      max-width: 400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .agendamento input,
+    .agendamento select,
+    .agendamento button {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1em;
+    }
+
+    .agendamento button {
+      background-color: #8B690D;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    section {
+      padding: 40px 20px;
+    }
+
+    h2 {
+      color: #D9B030;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .galeria {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .galeria img {
+      width: 200px;
+      height: auto;
+      border-radius: 10px;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .galeria img:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .servicos ul {
+      list-style: none;
+      padding: 0;
+      text-align: center;
+    }
+
+    .servicos li {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .sobre {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .instagram,
+    .localizacao {
+      text-align: center;
+    }
+
+    .instagram a {
+      color: #D9B030;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    iframe {
+      width: 100%;
+      max-width: 600px;
+      height: 300px;
+      border: 0;
+      border-radius: 10px;
+      margin: 20px auto;
+    }
+
+    footer {
+      background-color: #D9B030;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+      font-size: 0.1em;
+    }
+
+    /* Confirmação do agendamento */
+    .confirmacao-fundo {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .confirmacao-fundo[hidden] { display: none; }
+    .confirmacao-caixa {
+      background: #fff;
+      border-top: 6px solid #D9B030;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    }
+    .confirmacao-icone {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: #D9B030;
+      color: #fff;
+      font-size: 34px;
+      line-height: 64px;
+      font-weight: bold;
+    }
+    .confirmacao-caixa h2 { margin: 0 0 8px; color: #8a6d1a; }
+    .confirmacao-texto { margin: 8px 0; color: #444; }
+    .confirmacao-resumo {
+      background: #faf3da;
+      border: 1px solid #ecd98a;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      text-align: left;
+    }
+    .confirmacao-resumo p { margin: 6px 0; color: #333; }
+    .confirmacao-whatsapp {
+      display: block;
+      background: #25D366;
+      color: #fff;
+      font-weight: bold;
+      font-size: 18px;
+      text-decoration: none;
+      padding: 16px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    .confirmacao-fechar {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 16px;
+      padding: 12px;
+      margin-top: 6px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cabeçalho -->
+  <header>
+    <img src="https://i.postimg.cc/4xPztxYP/IMG-4444.png" alt="Logomarca Raissa Ribeiro" />
+    <p>Alongamentos de Alto Padrão</p>
+  </header>
+
+  <!-- Agendamento -->
+  <section class="agendamento">
+    <h2>Agende seu horário</h2>
+    <form onsubmit="enviarWhatsApp(event)">
+      <label for="data">Data:</label>
+      <input type="date" id="data" name="data" required>
+
+      <label for="horario">Horário:</label>
+      <select id="horario" name="horario" required>
+        <option value="">Selecione um horário</option>
+        <option value="08:30">08:30</option>
+        <option value="10:30">10:30</option>
+        <option value="13:30">13:30</option>
+        <option value="15:30">15:30</option>
+        <option value="17:30">17:30</option>
+        <option value="19:30">19:30</option>
+      </select>
+
+      <label for="nome">Nome da Cliente:</label>
+      <input type="text" id="nome" name="nome" required>
+
+      <label for="telefone">WhatsApp da Cliente:</label>
+      <input type="tel" id="telefone" name="telefone" placeholder="(DDD) 99999-9999" required>
+
+      <label for="procedimento">Procedimento:</label>
+      <select id="procedimento" name="procedimento" required>
+        <option value="">Selecione</option>
+        <option value="Manicure">Manicure</option>
+        <option value="Pedicure">Pedicure</option>
+        <option value="Alongamento de Unhas">Alongamento de Unhas</option>
+        <option value="Decoração">Decoração</option>
+        <option value="Manutenção Simples (R$85,00)">Manutenção Simples (R$85,00)</option>
+         <option value="Manutenção Decorada (R$90,00)">Manutenção Decorada (R$90,00)</option>
+        <option value="Postiça Realista (R$55,00)">Postiça Realista (R$55,00)</option>
+         <option value="Soft Gel (R$90,00)">Soft Gel (R$90,00)</option>
+        <option value="Remoção">Remoção (R$30,00)</option>
+        <option value="Reconstrução">Reconstrução de unhas do pé</option>
+        <option value="Esmaltação em gel (Pé)">Esmaltação em Gel Pé (R$60,00)</option>
+        <option value="Blindagem">Blindagem (R$70,00)</option>
+        <option value="Esmaltação em gel">Esmaltação em Gel Mão (R$55,00)</option>
+        <option value="Banho de Gel">Banho de gel (R$80,00)</option>
+        <option value="Técnica Híbrida">Técnica Híbrida (R$180,00)</option>
+         <option value="SPA do pés">SPA Dos Pés (R$45,00)</option>
+         <option value="Cutilagem e Esmaltação Pé">Cutilagem e Esmaltação Pé (R$25,00)</option>
+      </select>
+
+      <label for="cupom">Cupom de Desconto:</label>
+      <input type="text" id="cupom" name="cupom" placeholder="Digite o código, se tiver">
+
+      <button type="submit">Confirmar Agendamento</button>
+    </form>
+  </section>
+
+ <script>
+  // --- Bloqueio de horários (back-end) ---
+  // A disponibilidade vem de /api/availability e a reserva
+  // é feita em /api/book antes de ir para o WhatsApp.
+  // Os procedimentos vêm de /api/services e as fotos da
+  // galeria de /api/gallery (a Raíssa edita os dois na
+  // área dela). Se alguma busca falhar, ficam os procedimentos e as
+  // fotos que já estão escritos nesta página.
+  var disponibilidadeCache = {}; // mês (AAAA-MM) -> { "AAAA-MM-DD": ["08:30", ...] }
+
+  // Data mínima: hoje (data local do navegador). Não permite agendar no passado.
+  (function () {
+    document.getElementById('data').min = new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD
+  })();
+
+  // Guarda todos os horários possíveis (para remontar a lista só com os livres).
+  var todosHorarios = [];
+  (function () {
+    var select = document.getElementById('horario');
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].value) {
+        todosHorarios.push({ value: select.options[i].value, text: select.options[i].text });
+      }
+    }
+  })();
+
+  // Busca os horários ocupados do mês e tira da lista os já
+  // reservados/bloqueados: quem chega depois nem vê o horário ocupado.
+  async function atualizarDisponibilidade(forcar) {
+    var dataInput = document.getElementById('data');
+    var select = document.getElementById('horario');
+    var data = dataInput.value;
+    if (!data) return;
+    var mes = data.slice(0, 7); // AAAA-MM
+    var ocupados = disponibilidadeCache[mes];
+    if (!ocupados || forcar) {
+      try {
+        var resp = await fetch('/api/availability?month=' + mes);
+        ocupados = await resp.json();
+        disponibilidadeCache[mes] = ocupados;
+      } catch (e) {
+        return; // sem conexão com o back-end: mantém os horários como estão
+      }
+    }
+    var doDia = ocupados[data] || [];
+    var livres = todosHorarios.filter(function (h) { return doDia.indexOf(h.value) === -1; });
+    var escolhido = select.value;
+    select.innerHTML = '';
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.text = livres.length
+      ? 'Selecione um horário'
+      : 'Não há horários disponíveis neste dia';
+    select.appendChild(placeholder);
+    livres.forEach(function (h) {
+      var opt = document.createElement('option');
+      opt.value = h.value;
+      opt.text = h.text;
+      select.appendChild(opt);
+    });
+    // Mantém a escolha se o horário continua livre; senão volta ao início.
+    select.value = livres.some(function (h) { return h.value === escolhido; }) ? escolhido : '';
+  }
+
+  document.getElementById('data').addEventListener('change', function () {
+    atualizarDisponibilidade(false);
+  });
+
+  // Procedimentos atualizados (a Raíssa adiciona/edita na área dela).
+  (async function () {
+    try {
+      var resp = await fetch('/api/services');
+      var data = await resp.json();
+      if (!data || !Array.isArray(data.services) || !data.services.length) return;
+      var select = document.getElementById('procedimento');
+      var escolhido = select.value;
+      select.innerHTML = '';
+      var placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.text = 'Selecione';
+      select.appendChild(placeholder);
+      data.services.forEach(function (s) {
+        var opt = document.createElement('option');
+        opt.value = s.label;
+        opt.text = s.label;
+        select.appendChild(opt);
+      });
+      select.value = escolhido;
+    } catch (e) { /* mantém os procedimentos da página */ }
+  })();
+
+  // Fotos da galeria atualizadas (a Raíssa adiciona/apaga na área dela).
+  (async function () {
+    try {
+      var resp = await fetch('/api/gallery');
+      var data = await resp.json();
+      if (!data || !Array.isArray(data.photos)) return;
+      var galeria = document.getElementById('galeria-fotos');
+      if (!galeria) return;
+      galeria.innerHTML = '';
+      data.photos.forEach(function (p) {
+        var img = document.createElement('img');
+        img.src = p.src;
+        img.alt = p.alt || 'Unha decorada';
+        galeria.appendChild(img);
+      });
+    } catch (e) { /* mantém as fotos da página */ }
+  })();
+
+  async function enviarWhatsApp(event) {
+    event.preventDefault(); // Impede o envio tradicional do formulário
+
+    const nome = document.getElementById('nome').value;
+    const data = document.getElementById('data').value;
+    const hora = document.getElementById('horario').value;
+    const procedimento = document.getElementById('procedimento').value;
+    const telefone = document.getElementById('telefone').value;
+    const cupom = document.getElementById('cupom').value.trim();
+
+    // 1) Reserva o horário no back-end antes de ir para o WhatsApp.
+    var botao = event.target.querySelector('button[type="submit"]');
+    if (botao) botao.disabled = true;
+    try {
+      var resp = await fetch('/api/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: data, time: hora, name: nome, phone: telefone, service: procedimento, coupon: cupom })
+      });
+      if (resp.status === 409) {
+        alert('Esse horário acabou de ser reservado por outra cliente. Escolha outro horário.');
+        delete disponibilidadeCache[data.slice(0, 7)];
+        await atualizarDisponibilidade(true);
+        return;
+      }
+      if (!resp.ok) {
+        alert('Não foi possível confirmar o agendamento. Tente novamente.');
+        return;
+      }
+    } catch (e) {
+      alert('Não foi possível confirmar o agendamento. Verifique sua conexão e tente novamente.');
+      return;
+    } finally {
+      if (botao) botao.disabled = false;
+    }
+
+    // 2) Horário reservado: mostra a confirmação na tela, com o botão
+    // para a cliente confirmar pelo WhatsApp.
+    let mensagem = `Olá, Raíssa! Gostaria de agendar um horário:%0A%0A`;
+    mensagem += `🧍‍♀️ Nome: ${nome}%0A`;
+    mensagem += `📅 Data: ${data}%0A`;
+    mensagem += `🕒 Hora: ${hora}%0A`;
+    mensagem += `💅 Procedimento: ${procedimento}%0A`;
+    mensagem += `📱 WhatsApp da Cliente: ${telefone}`;
+
+    if (cupom !== '') {
+      mensagem += `%0A🎁 Cupom de Desconto: ${cupom}`;
+    }
+
+    const numeroRaissa = "5579998907871";
+    const url = `https://wa.me/${numeroRaissa}?text=${mensagem}`;
+
+    mostrarConfirmacao({ nome: nome, data: data, hora: hora, procedimento: procedimento, url: url });
+
+    // Atualiza a lista: o horário reservado some das opções.
+    delete disponibilidadeCache[data.slice(0, 7)];
+    atualizarDisponibilidade(true);
+  }
+
+  // Mostra a tela de confirmação com o resumo e o botão do WhatsApp.
+  function mostrarConfirmacao(dados) {
+    document.getElementById('conf-nome').textContent = dados.nome;
+    document.getElementById('conf-procedimento').textContent = dados.procedimento;
+    document.getElementById('conf-hora').textContent = dados.hora;
+    var dataFmt = dados.data;
+    try {
+      var d = new Date(dados.data + 'T12:00:00Z');
+      dataFmt = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+      dataFmt = dataFmt.charAt(0).toUpperCase() + dataFmt.slice(1);
+    } catch (e) {}
+    document.getElementById('conf-data').textContent = dataFmt;
+    document.getElementById('conf-whatsapp').href = dados.url;
+    document.getElementById('confirmacao').hidden = false;
+    document.getElementById('conf-whatsapp').focus();
+  }
+
+  // Fecha a confirmação e limpa o formulário para um novo agendamento.
+  function fecharConfirmacao() {
+    document.getElementById('confirmacao').hidden = true;
+    var form = document.querySelector('.agendamento form');
+    if (form) form.reset();
+    var select = document.getElementById('horario');
+    select.innerHTML = '';
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.text = 'Selecione um horário';
+    select.appendChild(placeholder);
+    todosHorarios.forEach(function (h) {
+      var opt = document.createElement('option');
+      opt.value = h.value;
+      opt.text = h.text;
+      select.appendChild(opt);
+    });
+  }
+</script>
+
+  <img src="https://i.postimg.cc/dVXPdBns/tabela-atualizada.jpg"/>
+
+  <!-- Galeria -->
+  <section>
+    <h2>Galeria</h2>
+    <div class="galeria" id="galeria-fotos">
+      <img src="https://i.postimg.cc/1XQM9YgY/13003a05-f621-4017-892d-01fa7a211c53.jpg" alt="Unha decorada 1" />
+      <img src="https://i.postimg.cc/jjBZ1jRT/29451d5e-e3de-40cc-b639-df91c37e7cba.jpg" alt="Unha decorada 2" />
+      <img src="https://i.postimg.cc/prJCyYzV/7c68f463-ccf3-493c-b34b-1164bd0d7406.jpg" alt="Unha decorada 3" />
+      <img src="https://i.postimg.cc/vm40XnFX/91447065-8d8d-4815-8540-76b6c21ac3af.jpg" alt="Unha decorada 4" />
+      <img src="https://i.postimg.cc/XJFQ60vC/ba49b8d7-3777-4dcd-a01e-dcf469014df1.jpg" alt="Unha decorada 5" />
+      <img src="https://i.postimg.cc/qRCZB31g/d7946088-4316-4629-9666-5c5bb0e402ff.jpg" alt="Unha decorada 6" />
+    </div>
+
+  <!-- Cursos Disponíveis -->
+  <section class="cursos-disponiveis" style="text-align:center; padding: 40px 20px;">
+    <h2 style="color:#D9B030;">Cursos Disponíveis</h2>
+    <img src="https://i.postimg.cc/26npnmcH/Curso-manicure-prospectar-clientes-moderno-branco-dourado-story-zip-1.png" alt="Curso Disponível" style="max-width: 300px; width: 100%; border-radius: 10px; margin: 20px auto; display: block;" />
+    <a href="https://wa.me/5579998907871?text=Olá%20Raíssa%2C%20gostaria%20de%20me%20inscrever%20no%20curso%20disponível." 
+       target="_blank"
+       style="display: inline-block; background-color: #D9B038; color: #fff; padding: 12px 25px; border-radius: 20px; text-decoration: none; font-weight: bold; font-size: 1.1em;">
+      Inscreva-se
+    </a>
+  </section>
+
+  <!-- Serviços -->
+  <section class="servicos">
+    <h2>Serviços</h2>
+    <ul>
+      <li>Manicure e Pedicure</li>
+      <li>Alongamento em Gel</li>
+      <li>Decoração Artística</li>
+      <li>Design Personalizado</li>
+    </ul>
+  </section>
+
+  <!-- Sobre -->
+  <section class="sobre">
+    <h2>Sobre</h2>
+    <p>Raissa é especialista em unhas decoradas, com anos de experiência e paixão por transformar mãos em obras de arte. Atendimento personalizado e foco em qualidade.</p>
+  </section>
+
+  <!-- Instagram -->
+  <section class="instagram">
+    <h2>Instagram</h2>
+    <p>Acompanhe nossos trabalhos:
+      <a href="https://www.instagram.com/_raissanaildesign?igsh=MTFid3c2cnByNTZyeg==" target="_blank">@_raissanaildesign</a>
+    </p>
+  </section>
+
+  <!-- Localização -->
+  <section class="localizacao">
+    <h2>AVISO</h2>
+    <p>Em caso de cancelamento do agendemento, pagará 30% do valor do procedimento agendado</p>
+    <iframe 
+      src="https://www.google.com/maps?q=Praça+Helena+de+Oliveira+Ribeiro,+Salgado,+SE&output=embed" 
+      width="100%" 
+      height="300" 
+      style="border:0;" 
+      allowfullscreen="" 
+      loading="lazy" 
+      referrerpolicy="no-referrer-when-downgrade">
+    </iframe>
+  </section>
+
+  <!-- Rodapé -->
+  <footer>
+    <h3>&copy; 2025 Raissa Nail Designer — Todos os direitos reservados | Site desenvolvido por MR | Soluções Criativas em Web</h3>
+    <a href="/admin.html" style="display: inline-block; margin-top: 10px; padding: 6px 16px; border: 1px solid #fff; border-radius: 20px; color: #fff; text-decoration: none; font-size: 14px;">Dashboard</a>
+  </footer>
+
+  <!-- Confirmação do agendamento -->
+  <div id="confirmacao" class="confirmacao-fundo" hidden onclick="if (event.target === this) fecharConfirmacao()">
+    <div class="confirmacao-caixa" role="dialog" aria-modal="true" aria-labelledby="confirmacao-titulo">
+      <div class="confirmacao-icone">✓</div>
+      <h2 id="confirmacao-titulo">Agendamento confirmado!</h2>
+      <p class="confirmacao-texto">Seu horário está reservado, <span id="conf-nome"></span>.</p>
+      <div class="confirmacao-resumo">
+        <p><strong>Procedimento:</strong> <span id="conf-procedimento"></span></p>
+        <p><strong>Data:</strong> <span id="conf-data"></span></p>
+        <p><strong>Horário:</strong> <span id="conf-hora"></span></p>
+      </div>
+      <p class="confirmacao-texto">Para finalizar, confirme pelo WhatsApp:</p>
+      <a id="conf-whatsapp" class="confirmacao-whatsapp" href="#" target="_blank" rel="noopener">Confirmar no WhatsApp</a>
+      <button type="button" class="confirmacao-fechar" onclick="fecharConfirmacao()">Fechar</button>
+    </div>
+  </div>
+
+</body>
+</html>
