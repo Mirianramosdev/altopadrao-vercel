@@ -1,11 +1,11 @@
 // POST /api/book
 // Body: { date, time, name, phone, service, coupon }
-// Reserva o horário (grava booking:AAAA-MM-DD:HH:MM no Vercel KV) ou
-// retorna 409 quando o horário já está reservado/bloqueado ou o dia
-// inteiro está bloqueado.
-const { kv } = require('@vercel/kv');
+// Reserva o horário (grava a reserva cifrada no Vercel Blob, ver
+// _store.js) ou retorna 409 quando o horário já está
+// reservado/bloqueado ou o dia inteiro está bloqueado.
+const store = require('./_store');
 
-const TIMES = ['08:30', '10:30', '13:30', '15:30', '17:30', '19:30'];
+const TIMES = store.TIMES;
 
 // Na Vercel o corpo JSON já pode vir como objeto; se vier como texto,
 // interpreta aqui. Retorna null se o JSON for inválido.
@@ -68,12 +68,10 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const bookingKey = `booking:${date}:${time}`;
-    const blockedKey = `blocked:${date}:${time}`;
     const [existingBooking, existingBlock, blockedDay] = await Promise.all([
-      kv.get(bookingKey),
-      kv.get(blockedKey),
-      kv.get(`blocked-day:${date}`),
+      store.hasBooking(date, time),
+      store.getBlockedSlot(date, time),
+      store.getBlockedDay(date),
     ]);
     if (existingBooking || existingBlock || blockedDay) {
       return res.status(409).json({ ok: false, error: 'taken' });
@@ -83,7 +81,7 @@ module.exports = async (req, res) => {
     // horário no mesmo instante. Para o volume deste salão (poucos
     // agendamentos por dia) isso é aceitável; o site também tira o
     // horário da lista assim que a data é escolhida.
-    await kv.set(bookingKey, {
+    await store.putBooking({
       date,
       time,
       name,

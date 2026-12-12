@@ -15,10 +15,9 @@
 //   add-photo         { image: "<base64 jpeg>" }
 //                                            -> adiciona foto na galeria (primeira)
 //   delete-photo      { id }                 -> apaga foto da galeria
-const { kv } = require('@vercel/kv');
-const { put, del } = require('@vercel/blob');
+const store = require('./_store');
 
-const TIMES = ['08:30', '10:30', '13:30', '15:30', '17:30', '19:30'];
+const TIMES = store.TIMES;
 
 // Tamanho máximo da foto depois de decodificada (a página da área dela
 // já comprime a foto antes de enviar; isto é só uma trava de segurança).
@@ -93,7 +92,7 @@ const DEFAULT_GALLERY = [
 ];
 
 async function loadGalleryIndex() {
-  const saved = await kv.get('config:gallery');
+  const saved = await store.getConfig('gallery');
   if (Array.isArray(saved)) return saved;
   // Cópia da lista padrão (para não alterar a constante).
   return DEFAULT_GALLERY.map((entry) => ({ ...entry }));
@@ -104,18 +103,7 @@ function galleryToPublic(entry) {
 }
 
 async function listBlockedDays(month) {
-  const pattern = month ? `blocked-day:${month}*` : 'blocked-day:*';
-  const keys = await kv.keys(pattern);
-  const blockedDays = [];
-  for (const key of keys) {
-    const data = await kv.get(key);
-    blockedDays.push({
-      date: key.split(':')[1],
-      reason: (data && data.reason) || null,
-    });
-  }
-  blockedDays.sort((a, b) => a.date.localeCompare(b.date));
-  return blockedDays;
+  return store.listBlockedDays(month);
 }
 
 module.exports = async (req, res) => {
@@ -141,17 +129,15 @@ module.exports = async (req, res) => {
         return res.status(400).json({ ok: false, error: 'invalid month' });
       }
       const items = [];
-      for (const [prefix, type] of [
-        ['booking:', 'booking'],
-        ['blocked:', 'blocked'],
-      ]) {
-        const keys = await kv.keys(`${prefix}${month}*`);
-        for (const key of keys) {
-          const data = await kv.get(key);
-          const parts = key.split(':');
-          // O horário tem ":" dentro ("08:30"), então junta tudo depois da data.
-          items.push({ date: parts[1], time: parts.slice(2).join(':'), type, ...(data || {}) });
-        }
+      const [bookings, blockedSlots] = await Promise.all([
+        store.listBookings(month),
+        store.listBlockedSlots(month),
+      ]);
+      for (const booking of bookings) {
+        items.push({ date: booking.date, time: booking.time, type: 'booking', ...(booking.data || {}) });
+      }
+      for (const blocked of blockedSlots) {
+        items.push({ date: blocked.date, time: blocked.time, type: 'blocked', ...(blocked.data || {}) });
       }
       items.sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
       const blockedDays = await listBlockedDays(month);
@@ -164,8 +150,8 @@ module.exports = async (req, res) => {
       if (!isRealDate(date) || !TIMES.includes(time)) {
         return res.status(400).json({ ok: false, error: 'invalid slot' });
       }
-      await kv.del(`booking:${date}:${time}`);
-      await kv.del(`blocked:${date}:${time}`);
+      await store.deleteBooking(date, time);
+      await store.deleteBlockedSlot(date, time);
       return res.status(200).json({ ok: true });
     }
 
@@ -176,11 +162,11 @@ module.exports = async (req, res) => {
       if (!isRealDate(date) || !TIMES.includes(time)) {
         return res.status(400).json({ ok: false, error: 'invalid slot' });
       }
-      const existing = await kv.get(`booking:${date}:${time}`);
+      const existing = await store.hasBooking(date, time);
       if (existing) {
         return res.status(409).json({ ok: false, error: 'booked' });
       }
-      await kv.set(`blocked:${date}:${time}`, {
+      await store.putBlockedSlot({
         date,
         time,
         reason: reason || null,
@@ -210,9 +196,9 @@ module.exports = async (req, res) => {
         return res.status(400).json({ ok: false, error: 'field too long' });
       }
       const [existingBooking, existingBlock, blockedDay] = await Promise.all([
-        kv.get(`booking:${date}:${time}`),
-        kv.get(`blocked:${date}:${time}`),
-        kv.get(`blocked-day:${date}`),
+        store.hasBooking(date, time),
+        store.getBlockedSlot(date, time),
+        store.getBlockedDay(date),
       ]);
       if (blockedDay) {
         return res.status(409).json({ ok: false, error: 'blocked-day' });
@@ -220,7 +206,7 @@ module.exports = async (req, res) => {
       if (existingBooking || existingBlock) {
         return res.status(409).json({ ok: false, error: 'taken' });
       }
-      await kv.set(`booking:${date}:${time}`, {
+      await store.putBooking({
         date,
         time,
         name,
@@ -238,15 +224,15 @@ module.exports = async (req, res) => {
       if (!isRealDate(date) || date < todaySP()) {
         return res.status(400).json({ ok: false, error: 'invalid date' });
       }
-      await kv.set(`blocked-day:${date}`, {
+      await store.putBlockedDay({
         date,
         reason: reason || null,
         createdAt: new Date().toISOString(),
       });
       // Avisa se já havia agendamento nesse dia (eles continuam marcados;
       // ela cancela na lista se precisar).
-      const bookingKeys = await kv.keys(`booking:${date}:*`);
-      return res.status(200).json({ ok: true, existingBookings: bookingKeys.length });
+      const existingBookings = await store.countBookingsOnDate(date);
+      return res.status(200).json({ ok: true, existingBookings });
     }
 
     if (action === 'unblock-day') {
@@ -254,7 +240,7 @@ module.exports = async (req, res) => {
       if (!isRealDate(date)) {
         return res.status(400).json({ ok: false, error: 'invalid date' });
       }
-      await kv.del(`blocked-day:${date}`);
+      await store.deleteBlockedDay(date);
       return res.status(200).json({ ok: true });
     }
 
@@ -286,7 +272,7 @@ module.exports = async (req, res) => {
         seenIds.add(id);
         cleaned.push({ id, name, price });
       }
-      await kv.set('config:services', cleaned);
+      await store.putConfig('services', cleaned);
       return res.status(200).json({
         ok: true,
         services: cleaned.map((s) => ({ ...s, label: serviceLabel(s) })),
@@ -316,14 +302,11 @@ module.exports = async (req, res) => {
         return res.status(400).json({ ok: false, error: 'invalid-image' });
       }
       const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-      const blob = await put(`gallery/${id}.jpg`, buffer, {
-        access: 'public',
-        contentType: 'image/jpeg',
-      });
+      const blob = await store.putPhoto(id, buffer);
       const index = await loadGalleryIndex();
       // Foto nova entra em primeiro lugar na galeria.
       index.unshift({ type: 'url', url: blob.url, alt: 'Unha decorada' });
-      await kv.set('config:gallery', index);
+      await store.putConfig('gallery', index);
       return res.status(200).json({ ok: true, photos: index.map(galleryToPublic) });
     }
 
@@ -338,11 +321,11 @@ module.exports = async (req, res) => {
         return res.status(404).json({ ok: false, error: 'photo-not-found' });
       }
       const [removed] = index.splice(pos, 1);
-      await kv.set('config:gallery', index);
+      await store.putConfig('gallery', index);
       // Só apaga o arquivo se a foto foi enviada pela área dela (Vercel
       // Blob); as fotos que já estavam no site têm URL externa e ficam.
       if (removed.url && removed.url.includes('.public.blob.vercel-storage.com')) {
-        await del(removed.url);
+        await store.deleteBlobUrl(removed.url);
       }
       return res.status(200).json({ ok: true, photos: index.map(galleryToPublic) });
     }

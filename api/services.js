@@ -1,12 +1,12 @@
 // GET /api/services
 // Devolve a lista de procedimentos do site:
 //   { ok: true, services: [{ id, name, price, label }, ...] }
-// A lista fica guardada no Vercel KV (config:services) e a Raíssa edita
+// A lista fica guardada no Vercel Blob (config/services.json) e a Raíssa edita
 // na área dela (admin.html). Se ainda não houver lista guardada, devolve
 // a lista padrão: os procedimentos que já estavam no site.
 // label é o texto que aparece no site e vai na mensagem do WhatsApp:
 // com valor "Nome (R$85,00)", sem valor só "Nome".
-const { kv } = require('@vercel/kv');
+const store = require('./_store');
 
 // Lista padrão: os 17 procedimentos que já estavam no site, na mesma
 // ordem, com os mesmos nomes e valores. price vazio = o site mostra só
@@ -43,7 +43,7 @@ function withLabel(service) {
 
 module.exports = async (req, res) => {
   try {
-    const saved = await kv.get('config:services');
+    const saved = await store.getConfig('services');
     const list = Array.isArray(saved) && saved.length ? saved : DEFAULT_SERVICES;
     res.setHeader('Cache-Control', 'no-cache');
     return res.status(200).json({ ok: true, services: list.map(withLabel) });

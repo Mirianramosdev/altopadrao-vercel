@@ -2,13 +2,13 @@
 // Devolve as fotos da galeria na ordem do site:
 //   { ok: true, photos: [{ id, src, alt }, ...] }
 //
-// O índice da galeria fica no Vercel KV (config:gallery): uma lista
+// O índice da galeria fica no Vercel Blob (config/gallery.json): uma lista
 // ordenada de { type: "url", url, alt }. As fotos que já estavam no
 // site têm a URL original; as fotos enviadas pela área da Raíssa ficam
 // no Vercel Blob e a URL pública delas entra no índice do mesmo jeito.
 // Se ainda não houver índice guardado, devolve as fotos que já estavam
 // no site.
-const { kv } = require('@vercel/kv');
+const store = require('./_store');
 
 // Fotos que já estavam na galeria do site, na mesma ordem.
 // ATENÇÃO: esta lista também existe em admin.js (é o ponto de partida
@@ -29,7 +29,7 @@ function toPublic(entry) {
 
 module.exports = async (req, res) => {
   try {
-    const saved = await kv.get('config:gallery');
+    const saved = await store.getConfig('gallery');
     // Lista guardada vazia = ela apagou todas as fotos: respeita.
     const list = Array.isArray(saved) ? saved : DEFAULT_GALLERY;
     res.setHeader('Cache-Control', 'no-cache');
