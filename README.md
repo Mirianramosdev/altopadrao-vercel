@@ -44,6 +44,13 @@ arquivos (ver "Como publicar").
     no índice. Se ainda não houver índice guardado, o site usa as 6
     fotos que já estavam na galeria, na mesma ordem. Foto nova entra
     em primeiro lugar.
+  - Tabela de valores: foto logo abaixo do formulário de
+    agendamento. A escolha fica em `config/price-table.json`:
+    `{ url }` com a foto atual (a enviada fica em
+    `price-table/<id>.jpg` no Blob) ou `{ url: null }` quando ela
+    remove a foto — aí o site não mostra foto nenhuma ali. Se ainda
+    não houver nada guardado, o site mostra a foto que já estava na
+    página (nada muda visualmente até ela trocar ou remover).
 - Não foi criada nenhuma regra nova de negócio: não há bloqueio de
   domingo nem de datas passadas além do mínimo "hoje" no campo de
   data. Só horários reservados/bloqueados e dias bloqueados ficam
@@ -75,9 +82,9 @@ a chave não lê nada.
 - `public/index.html` e `public/admin.html` — idênticos aos da
   versão com KV (logomarca, cores, galeria, cursos, serviços, sobre,
   Instagram, mapa, rodapé com o botãozinho **Dashboard** e a área
-  dela didática com as 5 seções: Agendamentos, Agendar para uma
+  dela didática com as 6 seções: Agendamentos, Agendar para uma
   cliente, Bloquear dia ou horário, Procedimentos e valores, Fotos
-  da galeria).
+  da galeria, Tabela de valores (foto)).
 - `api/_store.js` — todo o armazenamento no Blob (nomes dos
   arquivos, leitura sem cache, paginação da listagem e a cifragem
   das reservas).
@@ -96,6 +103,9 @@ a chave não lê nada.
 - `api/gallery.js` — `GET` devolve as fotos da galeria na ordem do
   site (`{id, src, alt}`); sem índice guardado, devolve as 6 fotos
   que já estavam no site.
+- `api/price-table.js` — `GET` devolve a foto da tabela de valores
+  (`{image: "<url>"}` ou `{image: null}` quando ela removeu a foto);
+  sem nada guardado, devolve a foto que já estava no site.
 - `api/admin.js` — `POST {action, password, ...}`; a senha é
   conferida no servidor contra a variável de ambiente
   `ADMIN_PASSWORD`. Ações: `list` (mês, com dias bloqueados do mês),
@@ -104,7 +114,9 @@ a chave não lê nada.
   `list-blocked-days`, `save-services` (salva
   procedimentos/valores), `add-photo` / `delete-photo` (galeria; a
   foto enviada vai para o Vercel Blob e a URL pública entra no
-  índice).
+  índice), `get-price-table` / `set-price-table` /
+  `remove-price-table` (foto da tabela de valores: ver a atual,
+  trocar/adicionar e remover).
 - `package.json` — só a dependência `@vercel/blob` (nenhum KV).
 
 ## Como publicar
@@ -147,7 +159,13 @@ O projeto `altopadrao` já existe na Vercel, com o Blob
      apague um procedimento e salve → ele some do site;
    - em **Fotos da galeria**, adicione uma foto do celular → ela
      aparece em primeiro lugar na galeria do site; apague uma foto →
-     ela some do site.
+     ela some do site;
+   - em **Tabela de valores (foto)**, confira que a foto atual é a
+     que já estava no site; toque em **Remover a foto** e confirme →
+     a foto some do site, sem deixar espaço vazio; toque em
+     **Adicionar foto da tabela de valores** e escolha uma foto →
+     ela aparece no site abaixo do agendamento; toque em **Trocar a
+     foto** e escolha outra → o site mostra a foto nova.
 4. Só depois dos testes, faça a virada (abaixo). Até lá, o endereço
    que vale continua sendo o da Netlify.
 
@@ -191,6 +209,13 @@ Vercel. Para nenhuma cliente perder o horário:
   vale o que está guardado no Blob. Apagar todas as fotos deixa a
   galeria vazia (respeitado); a lista de procedimentos não pode ficar
   vazia.
+- **A foto da tabela de valores também tem padrão no código** (a URL
+  que já estava no site, em `api/price-table.js`, `api/admin.js` e
+  como `src` inicial em `public/index.html` — se mudar uma, mude as
+  outras). Remover a foto grava `{ url: null }` e o site não mostra
+  foto nenhuma ali; adicionar outra depois volta a mostrar. A foto da
+  tabela é comprimida maior que a da galeria (1600px) para os valores
+  continuarem legíveis.
 - **Foto enviada é guardada como JPEG** depois de diminuída no celular
   (máximo 1200px de largura) e fica no Vercel Blob com URL pública. O
   servidor recusa foto maior que 4 MB depois de decodificada (a
