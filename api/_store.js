@@ -13,6 +13,11 @@
 //                                             removida; sem arquivo = foto
 //                                             padrão que já estava no site)
 //   price-table/<id>.jpg                      foto da tabela enviada
+//   config/course.json                        curso: { bannerUrl, nome,
+//                                             descricao, valor } (bannerUrl
+//                                             null = sem banner; sem arquivo
+//                                             = banner padrão do site)
+//   course/<id>.jpg                           banner do curso enviado
 //
 // PRIVACIDADE: as URLs do Blob são públicas para quem souber o
 // endereço, e a reserva tem nome e WhatsApp da cliente. Por isso o
@@ -333,6 +338,14 @@ async function putPriceTablePhoto(id, buffer) {
   });
 }
 
+// Banner do curso enviado pela área dela.
+async function putCourseBanner(id, buffer) {
+  return put(`course/${id}.jpg`, buffer, {
+    access: 'public',
+    contentType: 'image/jpeg',
+  });
+}
+
 async function deleteBlobUrl(url) {
   return del(url);
 }
@@ -357,5 +370,6 @@ module.exports = {
   putConfig,
   putPhoto,
   putPriceTablePhoto,
+  putCourseBanner,
   deleteBlobUrl,
 };

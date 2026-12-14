@@ -19,6 +19,12 @@
 //   set-price-table   { image: "<base64 jpeg>" }
 //                                            -> troca/adiciona a foto da tabela
 //   remove-price-table {}                    -> remove a foto da tabela do site
+//   get-course        {}                     -> curso atual (banner e textos)
+//   save-course       { nome, descricao, valor }
+//                                            -> salva nome/descrição/valor do curso
+//   set-course-banner { image: "<base64 jpeg>" }
+//                                            -> troca/adiciona o banner do curso
+//   remove-course-banner {}                  -> remove o banner do curso do site
 const store = require('./_store');
 
 const TIMES = store.TIMES;
@@ -119,6 +125,48 @@ async function loadPriceTable() {
   const saved = await store.getConfig('price-table');
   if (saved && typeof saved === 'object') return saved.url || null;
   return DEFAULT_PRICE_TABLE;
+}
+
+// Banner do curso que já estava no site. É o ponto de partida antes
+// da primeira gravação: enquanto ela não trocar nem remover, o site
+// continua mostrando este banner. ATENÇÃO: esta URL também existe em
+// course.js e como src inicial da imagem em public/index.html. Se
+// mudar aqui, mude lá também.
+const DEFAULT_COURSE_BANNER =
+  'https://i.postimg.cc/26npnmcH/Curso-manicure-prospectar-clientes-moderno-branco-dourado-story-zip-1.png';
+
+// Curso atual: { bannerUrl (URL ou null se removeu), nome, descricao,
+// valor }. Sem nada guardado, é o banner padrão e textos vazios.
+async function loadCourse() {
+  const saved = await store.getConfig('course');
+  if (saved && typeof saved === 'object') {
+    return {
+      bannerUrl: saved.bannerUrl || null,
+      nome: String(saved.nome || ''),
+      descricao: String(saved.descricao || ''),
+      valor: String(saved.valor || ''),
+    };
+  }
+  return { bannerUrl: DEFAULT_COURSE_BANNER, nome: '', descricao: '', valor: '' };
+}
+
+async function saveCourse(course) {
+  await store.putConfig('course', {
+    bannerUrl: course.bannerUrl || null,
+    nome: course.nome || '',
+    descricao: course.descricao || '',
+    valor: course.valor || '',
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+function courseToPublic(course) {
+  return {
+    banner: course.bannerUrl || null,
+    nome: course.nome || '',
+    descricao: course.descricao || '',
+    valor: course.valor || '',
+  };
 }
 
 // Decodifica a foto JPEG enviada pela área dela (base64, com ou sem o
@@ -401,6 +449,62 @@ module.exports = async (req, res) => {
       });
       await deleteUploadedPhoto(previous);
       return res.status(200).json({ ok: true, image: null });
+    }
+
+    if (action === 'get-course') {
+      const course = await loadCourse();
+      return res.status(200).json({ ok: true, course: courseToPublic(course) });
+    }
+
+    // Salva nome, descrição e valor do curso (o banner não muda aqui).
+    // Valor vazio = site não mostra preço.
+    if (action === 'save-course') {
+      const nome = String(body.nome || '').trim();
+      const descricao = String(body.descricao || '').trim();
+      if (nome.length > 120 || descricao.length > 1000) {
+        return res.status(400).json({ ok: false, error: 'field too long' });
+      }
+      const valor = normalizePrice(body.valor);
+      if (valor === null) {
+        return res.status(400).json({ ok: false, error: 'invalid-price', service: 'o curso' });
+      }
+      const course = await loadCourse();
+      course.nome = nome;
+      course.descricao = descricao;
+      course.valor = valor;
+      await saveCourse(course);
+      return res.status(200).json({ ok: true, course: courseToPublic(course) });
+    }
+
+    // Troca (ou adiciona, se estava removido) o banner do curso: a
+    // imagem nova vai para o Vercel Blob e a URL pública dela fica
+    // guardada na configuração, junto dos textos já salvos.
+    if (action === 'set-course-banner') {
+      const decoded = decodeJpegImage(body.image);
+      if (decoded.error) {
+        return res.status(decoded.status).json({ ok: false, error: decoded.error });
+      }
+      const course = await loadCourse();
+      const previous = course.bannerUrl;
+      const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      const blob = await store.putCourseBanner(id, decoded.buffer);
+      course.bannerUrl = blob.url;
+      await saveCourse(course);
+      if (previous && previous !== blob.url) {
+        await deleteUploadedPhoto(previous);
+      }
+      return res.status(200).json({ ok: true, course: courseToPublic(course) });
+    }
+
+    // Remove o banner do curso do site (nome/descrição/valor ficam).
+    // Ela pode adicionar outro banner depois, quando quiser.
+    if (action === 'remove-course-banner') {
+      const course = await loadCourse();
+      const previous = course.bannerUrl;
+      course.bannerUrl = null;
+      await saveCourse(course);
+      await deleteUploadedPhoto(previous);
+      return res.status(200).json({ ok: true, course: courseToPublic(course) });
     }
 
     return res.status(400).json({ ok: false, error: 'unknown action' });
