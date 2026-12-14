@@ -133,6 +133,35 @@
       text-align: center;
     }
 
+    /* Foto da tabela de valores: centralizada no celular e no computador */
+    #tabela-valores-foto {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+    #tabela-valores-foto[hidden] { display: none; }
+
+    /* Textos do curso (nome, descrição e valor que ela escreve na área dela) */
+    .curso-nome {
+      color: #8B690D;
+      font-size: 1.4em;
+      margin: 10px auto 6px;
+      max-width: 520px;
+    }
+    .curso-descricao {
+      color: #444;
+      margin: 6px auto;
+      max-width: 520px;
+      white-space: pre-line;
+    }
+    .curso-valor {
+      color: #8B690D;
+      font-size: 1.25em;
+      font-weight: bold;
+      margin: 10px auto 4px;
+    }
+
     .instagram a {
       color: #D9B030;
       font-weight: bold;
@@ -291,7 +320,8 @@
   // Os procedimentos vêm de /api/services e as fotos da
   // galeria de /api/gallery (a Raíssa edita os dois na
   // área dela). A foto da tabela de valores vem de
-  // /api/price-table (ela troca ou remove na área dela).
+  // /api/price-table e o curso (banner, nome, descrição e
+  // valor) vem de /api/course — ela edita os dois na área dela.
   // Se alguma busca falhar, ficam os procedimentos e as
   // fotos que já estão escritos nesta página.
   var disponibilidadeCache = {}; // mês (AAAA-MM) -> { "AAAA-MM-DD": ["08:30", ...] }
@@ -415,6 +445,53 @@
     } catch (e) { /* mantém a foto da página */ }
   })();
 
+  // Curso atualizado (banner, nome, descrição e valor que a Raíssa
+  // edita na área dela). Sem banner, sem nome e sem descrição, a
+  // parte de cursos some da página sem deixar espaço vazio. O botão
+  // continua indo para o WhatsApp, com o nome do curso na mensagem
+  // quando ela tiver escrito um.
+  (async function () {
+    try {
+      var resp = await fetch('/api/course');
+      var data = await resp.json();
+      if (!data || !data.course) return;
+      var curso = data.course;
+      var secao = document.getElementById('curso-secao');
+      if (!secao) return;
+      var nome = String(curso.nome || '').trim();
+      var descricao = String(curso.descricao || '').trim();
+      var valor = String(curso.valor || '').trim();
+      if (!curso.banner && !nome && !descricao) {
+        secao.hidden = true;
+        return;
+      }
+      secao.hidden = false;
+      var banner = document.getElementById('curso-banner');
+      if (curso.banner) {
+        banner.src = curso.banner;
+        banner.alt = nome ? 'Curso ' + nome : 'Curso Disponível';
+        banner.hidden = false;
+      } else {
+        banner.hidden = true;
+        banner.removeAttribute('src');
+      }
+      var elNome = document.getElementById('curso-nome');
+      elNome.textContent = nome;
+      elNome.hidden = !nome;
+      var elDescricao = document.getElementById('curso-descricao');
+      elDescricao.textContent = descricao;
+      elDescricao.hidden = !descricao;
+      var elValor = document.getElementById('curso-valor');
+      elValor.textContent = valor ? 'R$' + valor : '';
+      elValor.hidden = !valor;
+      var mensagem = nome
+        ? 'Olá! Tenho interesse no curso ' + nome + '. Pode me passar mais informações?'
+        : 'Olá Raíssa, gostaria de me inscrever no curso disponível.';
+      document.getElementById('curso-botao').href =
+        'https://wa.me/5579998907871?text=' + encodeURIComponent(mensagem);
+    } catch (e) { /* mantém o curso que já está na página */ }
+  })();
+
   async function enviarWhatsApp(event) {
     event.preventDefault(); // Impede o envio tradicional do formulário
 
@@ -528,10 +605,13 @@
     </div>
 
   <!-- Cursos Disponíveis -->
-  <section class="cursos-disponiveis" style="text-align:center; padding: 40px 20px;">
+  <section class="cursos-disponiveis" id="curso-secao" style="text-align:center; padding: 40px 20px;">
     <h2 style="color:#D9B030;">Cursos Disponíveis</h2>
-    <img src="https://i.postimg.cc/26npnmcH/Curso-manicure-prospectar-clientes-moderno-branco-dourado-story-zip-1.png" alt="Curso Disponível" style="max-width: 300px; width: 100%; border-radius: 10px; margin: 20px auto; display: block;" />
-    <a href="https://wa.me/5579998907871?text=Olá%20Raíssa%2C%20gostaria%20de%20me%20inscrever%20no%20curso%20disponível." 
+    <img id="curso-banner" src="https://i.postimg.cc/26npnmcH/Curso-manicure-prospectar-clientes-moderno-branco-dourado-story-zip-1.png" alt="Curso Disponível" style="max-width: 300px; width: 100%; border-radius: 10px; margin: 20px auto; display: block;" />
+    <h3 class="curso-nome" id="curso-nome" hidden></h3>
+    <p class="curso-descricao" id="curso-descricao" hidden></p>
+    <p class="curso-valor" id="curso-valor" hidden></p>
+    <a id="curso-botao" href="https://wa.me/5579998907871?text=Olá%20Raíssa%2C%20gostaria%20de%20me%20inscrever%20no%20curso%20disponível."
        target="_blank"
        style="display: inline-block; background-color: #D9B038; color: #fff; padding: 12px 25px; border-radius: 20px; text-decoration: none; font-weight: bold; font-size: 1.1em;">
       Inscreva-se

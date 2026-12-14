@@ -61,7 +61,7 @@
       margin: 14px 0 5px;
       font-weight: bold;
     }
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 13px 12px;
       border: 1px solid #ccc;
@@ -197,6 +197,7 @@
       border-radius: 8px;
       display: block;
     }
+    textarea { resize: vertical; min-height: 110px; font-family: inherit; }
     .hidden { display: none; }
 
     /* Confirmação dentro da página */
@@ -352,6 +353,25 @@
         <input type="file" id="tabela-arquivo" accept="image/*" class="hidden" />
         <button id="btn-remover-tabela" class="apagar">Remover a foto</button>
         <p class="msg" id="msg-tabela"></p>
+      </section>
+
+      <!-- 7. Curso (banner e informações) -->
+      <section class="secao">
+        <h2>Curso (banner e informações)</h2>
+        <p class="explicacao">É a parte "Cursos Disponíveis" do site, com a imagem de divulgação do curso e o botão que chama você no WhatsApp.</p>
+        <p class="dica">Troque o <strong>banner</strong> quando quiser divulgar outro curso, ou toque em <strong>Remover o banner</strong> para tirar a imagem do site — depois você pode colocar outra quando quiser. Escreva o <strong>nome do curso</strong>, uma <strong>descrição</strong> para a cliente se interessar ainda mais e o <strong>valor</strong>, se quiser mostrar o preço. Depois de escrever, toque em <strong>Salvar informações do curso</strong> para valer no site.</p>
+        <div id="curso-atual"></div>
+        <label class="botao-arquivo" for="curso-arquivo" id="curso-botao-trocar">Trocar o banner</label>
+        <input type="file" id="curso-arquivo" accept="image/*" class="hidden" />
+        <button id="btn-remover-curso-banner" class="apagar">Remover o banner</button>
+        <label for="curso-nome">Nome do curso:</label>
+        <input type="text" id="curso-nome" placeholder="Ex.: Alongamento em Gel para Iniciantes" />
+        <label for="curso-descricao">Descrição do curso:</label>
+        <textarea id="curso-descricao" placeholder="Ex.: Aprenda a técnica completa, com certificado e material incluso. Turmas pequenas, com acompanhamento."></textarea>
+        <label for="curso-valor">Valor do curso (se quiser mostrar):</label>
+        <input type="text" id="curso-valor" inputmode="decimal" placeholder="Ex.: 499,00" />
+        <button id="btn-salvar-curso">Salvar informações do curso</button>
+        <p class="msg" id="msg-curso"></p>
       </section>
 
       <button id="btn-sair" class="sec">Sair</button>
@@ -968,6 +988,110 @@
       }
     }
 
+    // ---------- 7. Curso (banner e informações) ----------
+
+    // Mostra o banner atual (ou avisa que não tem banner), ajusta os
+    // botões e preenche nome, descrição e valor já salvos.
+    function desenharCurso(curso, manterTextos) {
+      // Ao trocar/remover só o banner, não apaga o que ela já escreveu
+      // nos campos e ainda não salvou.
+      var textosDigitados = manterTextos ? {
+        nome: document.getElementById('curso-nome').value,
+        descricao: document.getElementById('curso-descricao').value,
+        valor: document.getElementById('curso-valor').value
+      } : null;
+      curso = curso || {};
+      var atual = document.getElementById('curso-atual');
+      var botaoTrocar = document.getElementById('curso-botao-trocar');
+      var botaoRemover = document.getElementById('btn-remover-curso-banner');
+      atual.innerHTML = '';
+      if (curso.banner) {
+        var div = document.createElement('div');
+        div.className = 'tabela-foto';
+        var img = document.createElement('img');
+        img.src = curso.banner;
+        img.alt = 'Banner atual do curso';
+        div.appendChild(img);
+        atual.appendChild(div);
+        botaoTrocar.textContent = 'Trocar o banner';
+        botaoRemover.classList.remove('hidden');
+      } else {
+        atual.innerHTML = '<p class="vazio">Nenhum banner do curso no site agora.</p>';
+        botaoTrocar.textContent = 'Adicionar banner do curso';
+        botaoRemover.classList.add('hidden');
+      }
+      document.getElementById('curso-nome').value = textosDigitados ? textosDigitados.nome : (curso.nome || '');
+      document.getElementById('curso-descricao').value = textosDigitados ? textosDigitados.descricao : (curso.descricao || '');
+      document.getElementById('curso-valor').value = textosDigitados ? textosDigitados.valor : (curso.valor || '');
+    }
+
+    async function carregarCurso() {
+      var resp = await chamar('get-course');
+      desenharCurso(resp.course);
+    }
+
+    async function enviarBannerCurso(arquivo) {
+      mostrarMsg('msg-curso', 'Preparando a imagem, aguarde...');
+      var fotoComprimida;
+      try {
+        fotoComprimida = await comprimirFoto(arquivo, 1600, 0.85);
+      } catch (e) {
+        mostrarMsg('msg-curso',
+          'Não consegui ler essa imagem. Tente outra imagem, ou tire um print dela e envie o print.',
+          'erro');
+        return;
+      }
+      mostrarMsg('msg-curso', 'Enviando o banner, aguarde...');
+      try {
+        var resp = await chamar('set-course-banner', { image: fotoComprimida });
+        desenharCurso(resp.course, true);
+        mostrarMsg('msg-curso', 'Pronto! O banner novo do curso já aparece no site.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-curso');
+      }
+    }
+
+    async function removerBannerCurso() {
+      if (!(await confirmar(
+        'Remover o banner do curso? A imagem some do site. Você pode colocar outra depois, quando quiser.',
+        'Sim, remover'
+      ))) return;
+      var btn = document.getElementById('btn-remover-curso-banner');
+      btn.disabled = true;
+      btn.textContent = 'Removendo...';
+      try {
+        var resp = await chamar('remove-course-banner');
+        desenharCurso(resp.course, true);
+        mostrarMsg('msg-curso', 'Banner removido. A imagem do curso não aparece mais no site.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-curso');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Remover o banner';
+      }
+    }
+
+    async function salvarCurso() {
+      mostrarMsg('msg-curso', '');
+      var btn = document.getElementById('btn-salvar-curso');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        var resp = await chamar('save-course', {
+          nome: document.getElementById('curso-nome').value.trim(),
+          descricao: document.getElementById('curso-descricao').value.trim(),
+          valor: document.getElementById('curso-valor').value.trim()
+        });
+        desenharCurso(resp.course);
+        mostrarMsg('msg-curso', 'Informações do curso salvas! Já estão valendo no site.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-curso');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salvar informações do curso';
+      }
+    }
+
     // ---------- Entrar / sair ----------
 
     async function entrar() {
@@ -996,6 +1120,9 @@
         });
         carregarTabela().catch(function () {
           mostrarMsg('msg-tabela', 'Não consegui carregar a foto da tabela de valores. Confira sua internet e entre de novo.', 'erro');
+        });
+        carregarCurso().catch(function () {
+          mostrarMsg('msg-curso', 'Não consegui carregar o curso. Confira sua internet e entre de novo.', 'erro');
         });
       } catch (e) {
         senha = '';
@@ -1067,6 +1194,14 @@
       if (arquivo) enviarFotoTabela(arquivo);
     });
     document.getElementById('btn-remover-tabela').addEventListener('click', removerFotoTabela);
+
+    document.getElementById('curso-arquivo').addEventListener('change', function (e) {
+      var arquivo = e.target.files && e.target.files[0];
+      e.target.value = ''; // permite escolher a mesma imagem de novo
+      if (arquivo) enviarBannerCurso(arquivo);
+    });
+    document.getElementById('btn-remover-curso-banner').addEventListener('click', removerBannerCurso);
+    document.getElementById('btn-salvar-curso').addEventListener('click', salvarCurso);
   </script>
 
   <!-- Confirmação dentro da página -->
