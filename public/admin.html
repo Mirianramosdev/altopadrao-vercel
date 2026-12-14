@@ -184,6 +184,19 @@
       margin-top: 8px;
       font-size: 1em;
     }
+    .tabela-foto {
+      border: 1px solid #f0e2b6;
+      border-radius: 12px;
+      padding: 8px;
+      margin-top: 16px;
+      background-color: #fffdf5;
+    }
+    .tabela-foto img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+    }
     .hidden { display: none; }
 
     /* Confirmação dentro da página */
@@ -329,6 +342,18 @@
         <div id="lista-fotos" class="fotos"></div>
       </section>
 
+      <!-- 6. Tabela de valores (foto) -->
+      <section class="secao">
+        <h2>Tabela de valores (foto)</h2>
+        <p class="explicacao">É a foto com a tabela de valores que aparece no site, logo abaixo do agendamento.</p>
+        <p class="dica">Quando os valores mudarem, toque em <strong>Trocar a foto</strong> e escolha a foto nova da galeria do celular. Se não quiser mostrar a tabela no site, toque em <strong>Remover a foto</strong> — depois você pode colocar outra foto quando quiser.</p>
+        <div id="tabela-atual"></div>
+        <label class="botao-arquivo" for="tabela-arquivo" id="tabela-botao-trocar">Trocar a foto</label>
+        <input type="file" id="tabela-arquivo" accept="image/*" class="hidden" />
+        <button id="btn-remover-tabela" class="apagar">Remover a foto</button>
+        <p class="msg" id="msg-tabela"></p>
+      </section>
+
       <button id="btn-sair" class="sec">Sair</button>
     </div>
   </main>
@@ -341,10 +366,12 @@
 
     // Pergunta de confirmação dentro da própria página (botões grandes,
     // sem o aviso do navegador). Resolve true (confirmou) ou false (voltou).
-    function confirmar(pergunta) {
+    // textoSim troca o texto do botão de confirmar (ex.: "Sim, remover").
+    function confirmar(pergunta, textoSim) {
       return new Promise(function (resolve) {
         var fundo = document.getElementById('confirmar');
         document.getElementById('confirmar-texto').textContent = pergunta;
+        document.getElementById('confirmar-sim').textContent = textoSim || 'Sim, confirmar';
         fundo.hidden = false;
         function fechar(resposta) {
           fundo.hidden = true;
@@ -811,7 +838,11 @@
 
     // Diminui a foto no próprio celular antes de enviar, para o site
     // continuar leve: no máximo 1200px de largura, JPEG qualidade 0.8.
-    function comprimirFoto(arquivo) {
+    // A tabela de valores usa foto maior (1600px, qualidade 0.85) para
+    // os valores continuarem legíveis.
+    function comprimirFoto(arquivo, larguraMax, qualidade) {
+      larguraMax = larguraMax || 1200;
+      qualidade = qualidade || 0.8;
       return new Promise(function (resolve, reject) {
         var url = URL.createObjectURL(arquivo);
         var img = new Image();
@@ -826,7 +857,7 @@
               canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
               return canvas.toDataURL('image/jpeg', qualidade);
             }
-            var foto = gerar(1200, 0.8);
+            var foto = gerar(larguraMax, qualidade);
             if (foto.length > 3500000) {
               foto = gerar(900, 0.7); // foto ainda muito grande: reduz mais
             }
@@ -864,6 +895,79 @@
       }
     }
 
+    // ---------- 6. Tabela de valores (foto) ----------
+
+    // Mostra a foto atual da tabela (ou avisa que não tem foto) e
+    // ajusta os botões: com foto, "Trocar a foto" + "Remover a foto";
+    // sem foto, "Adicionar foto da tabela de valores" e sem remover.
+    function desenharTabela(imagem) {
+      var atual = document.getElementById('tabela-atual');
+      var botaoTrocar = document.getElementById('tabela-botao-trocar');
+      var botaoRemover = document.getElementById('btn-remover-tabela');
+      atual.innerHTML = '';
+      if (imagem) {
+        var div = document.createElement('div');
+        div.className = 'tabela-foto';
+        var img = document.createElement('img');
+        img.src = imagem;
+        img.alt = 'Foto atual da tabela de valores';
+        div.appendChild(img);
+        atual.appendChild(div);
+        botaoTrocar.textContent = 'Trocar a foto';
+        botaoRemover.classList.remove('hidden');
+      } else {
+        atual.innerHTML = '<p class="vazio">Nenhuma foto da tabela de valores no site agora.</p>';
+        botaoTrocar.textContent = 'Adicionar foto da tabela de valores';
+        botaoRemover.classList.add('hidden');
+      }
+    }
+
+    async function carregarTabela() {
+      var resp = await chamar('get-price-table');
+      desenharTabela(resp.image || null);
+    }
+
+    async function enviarFotoTabela(arquivo) {
+      mostrarMsg('msg-tabela', 'Preparando a foto, aguarde...');
+      var fotoComprimida;
+      try {
+        fotoComprimida = await comprimirFoto(arquivo, 1600, 0.85);
+      } catch (e) {
+        mostrarMsg('msg-tabela',
+          'Não consegui ler essa foto. Tente outra foto, ou tire um print dela e envie o print.',
+          'erro');
+        return;
+      }
+      mostrarMsg('msg-tabela', 'Enviando a foto, aguarde...');
+      try {
+        var resp = await chamar('set-price-table', { image: fotoComprimida });
+        desenharTabela(resp.image || null);
+        mostrarMsg('msg-tabela', 'Pronto! A foto nova da tabela de valores já aparece no site.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-tabela');
+      }
+    }
+
+    async function removerFotoTabela() {
+      if (!(await confirmar(
+        'Remover a foto da tabela de valores? Ela some do site. Você pode colocar outra foto depois, quando quiser.',
+        'Sim, remover'
+      ))) return;
+      var btn = document.getElementById('btn-remover-tabela');
+      btn.disabled = true;
+      btn.textContent = 'Removendo...';
+      try {
+        var resp = await chamar('remove-price-table');
+        desenharTabela(resp.image || null);
+        mostrarMsg('msg-tabela', 'Foto removida. A tabela de valores não aparece mais no site.', 'ok');
+      } catch (e) {
+        tratarErro(e, 'msg-tabela');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Remover a foto';
+      }
+    }
+
     // ---------- Entrar / sair ----------
 
     async function entrar() {
@@ -889,6 +993,9 @@
         });
         carregarFotos().catch(function () {
           mostrarMsg('msg-fotos', 'Não consegui carregar as fotos. Confira sua internet e entre de novo.', 'erro');
+        });
+        carregarTabela().catch(function () {
+          mostrarMsg('msg-tabela', 'Não consegui carregar a foto da tabela de valores. Confira sua internet e entre de novo.', 'erro');
         });
       } catch (e) {
         senha = '';
@@ -953,6 +1060,13 @@
       e.target.value = ''; // permite escolher a mesma foto de novo
       if (arquivo) enviarFoto(arquivo);
     });
+
+    document.getElementById('tabela-arquivo').addEventListener('change', function (e) {
+      var arquivo = e.target.files && e.target.files[0];
+      e.target.value = ''; // permite escolher a mesma foto de novo
+      if (arquivo) enviarFotoTabela(arquivo);
+    });
+    document.getElementById('btn-remover-tabela').addEventListener('click', removerFotoTabela);
   </script>
 
   <!-- Confirmação dentro da página -->

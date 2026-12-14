@@ -290,7 +290,9 @@
   // é feita em /api/book antes de ir para o WhatsApp.
   // Os procedimentos vêm de /api/services e as fotos da
   // galeria de /api/gallery (a Raíssa edita os dois na
-  // área dela). Se alguma busca falhar, ficam os procedimentos e as
+  // área dela). A foto da tabela de valores vem de
+  // /api/price-table (ela troca ou remove na área dela).
+  // Se alguma busca falhar, ficam os procedimentos e as
   // fotos que já estão escritos nesta página.
   var disponibilidadeCache = {}; // mês (AAAA-MM) -> { "AAAA-MM-DD": ["08:30", ...] }
 
@@ -393,6 +395,26 @@
     } catch (e) { /* mantém as fotos da página */ }
   })();
 
+  // Foto da tabela de valores atualizada (a Raíssa troca ou remove
+  // na área dela). Sem foto, a imagem some da página sem deixar
+  // espaço vazio.
+  (async function () {
+    try {
+      var resp = await fetch('/api/price-table');
+      var data = await resp.json();
+      if (!data || !('image' in data)) return;
+      var foto = document.getElementById('tabela-valores-foto');
+      if (!foto) return;
+      if (data.image) {
+        foto.src = data.image;
+        foto.hidden = false;
+      } else {
+        foto.hidden = true;
+        foto.removeAttribute('src');
+      }
+    } catch (e) { /* mantém a foto da página */ }
+  })();
+
   async function enviarWhatsApp(event) {
     event.preventDefault(); // Impede o envio tradicional do formulário
 
@@ -489,7 +511,9 @@
   }
 </script>
 
-  <img src="https://i.postimg.cc/dVXPdBns/tabela-atualizada.jpg"/>
+  <!-- Tabela de valores (foto que a Raíssa troca/remove na área dela;
+       se ela remover, a foto some daqui) -->
+  <img id="tabela-valores-foto" src="https://i.postimg.cc/dVXPdBns/tabela-atualizada.jpg" alt="Tabela de valores" />
 
   <!-- Galeria -->
   <section>
