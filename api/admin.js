@@ -15,6 +15,10 @@
 //   add-photo         { image: "<base64 jpeg>" }
 //                                            -> adiciona foto na galeria (primeira)
 //   delete-photo      { id }                 -> apaga foto da galeria
+//   get-price-table   {}                     -> foto atual da tabela de valores
+//   set-price-table   { image: "<base64 jpeg>" }
+//                                            -> troca/adiciona a foto da tabela
+//   remove-price-table {}                    -> remove a foto da tabela do site
 const store = require('./_store');
 
 const TIMES = store.TIMES;
@@ -100,6 +104,56 @@ async function loadGalleryIndex() {
 
 function galleryToPublic(entry) {
   return { id: entry.url, src: entry.url, alt: entry.alt || 'Unha decorada' };
+}
+
+// Foto da tabela de valores que já estava no site. É o ponto de
+// partida antes da primeira gravação: enquanto ela não trocar nem
+// remover, o site continua mostrando esta foto. ATENÇÃO: esta URL
+// também existe em price-table.js e como src inicial da imagem em
+// public/index.html. Se mudar aqui, mude lá também.
+const DEFAULT_PRICE_TABLE =
+  'https://i.postimg.cc/dVXPdBns/tabela-atualizada.jpg';
+
+// Foto atual da tabela: URL, ou null se ela removeu a foto.
+async function loadPriceTable() {
+  const saved = await store.getConfig('price-table');
+  if (saved && typeof saved === 'object') return saved.url || null;
+  return DEFAULT_PRICE_TABLE;
+}
+
+// Decodifica a foto JPEG enviada pela área dela (base64, com ou sem o
+// prefixo "data:image/jpeg;base64,"). Devolve { buffer } ou
+// { error, status } com o mesmo erro de sempre da galeria.
+function decodeJpegImage(input) {
+  let image = String(input || '').trim();
+  const comma = image.indexOf(',');
+  if (image.startsWith('data:') && comma !== -1) {
+    image = image.slice(comma + 1);
+  }
+  if (!image) {
+    return { error: 'invalid-image', status: 400 };
+  }
+  // Tamanho aproximado depois de decodificar, antes de decodificar.
+  if (image.length * 0.75 > MAX_PHOTO_BYTES) {
+    return { error: 'image-too-large', status: 413 };
+  }
+  const buffer = Buffer.from(image, 'base64');
+  if (buffer.length > MAX_PHOTO_BYTES) {
+    return { error: 'image-too-large', status: 413 };
+  }
+  // A página comprime para JPEG; confere a assinatura do arquivo.
+  if (buffer.length < 3 || buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff) {
+    return { error: 'invalid-image', status: 400 };
+  }
+  return { buffer };
+}
+
+// Só apaga o arquivo se a foto foi enviada pela área dela (Vercel
+// Blob); a foto que já estava no site tem URL externa e fica.
+async function deleteUploadedPhoto(url) {
+  if (url && url.includes('.public.blob.vercel-storage.com')) {
+    await store.deleteBlobUrl(url);
+  }
 }
 
 async function listBlockedDays(month) {
@@ -280,29 +334,12 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'add-photo') {
-      let image = String(body.image || '').trim();
-      // Aceita com ou sem o prefixo "data:image/jpeg;base64,".
-      const comma = image.indexOf(',');
-      if (image.startsWith('data:') && comma !== -1) {
-        image = image.slice(comma + 1);
-      }
-      if (!image) {
-        return res.status(400).json({ ok: false, error: 'invalid-image' });
-      }
-      // Tamanho aproximado depois de decodificar, antes de decodificar.
-      if (image.length * 0.75 > MAX_PHOTO_BYTES) {
-        return res.status(413).json({ ok: false, error: 'image-too-large' });
-      }
-      const buffer = Buffer.from(image, 'base64');
-      if (buffer.length > MAX_PHOTO_BYTES) {
-        return res.status(413).json({ ok: false, error: 'image-too-large' });
-      }
-      // A página comprime para JPEG; confere a assinatura do arquivo.
-      if (buffer.length < 3 || buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff) {
-        return res.status(400).json({ ok: false, error: 'invalid-image' });
+      const decoded = decodeJpegImage(body.image);
+      if (decoded.error) {
+        return res.status(decoded.status).json({ ok: false, error: decoded.error });
       }
       const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-      const blob = await store.putPhoto(id, buffer);
+      const blob = await store.putPhoto(id, decoded.buffer);
       const index = await loadGalleryIndex();
       // Foto nova entra em primeiro lugar na galeria.
       index.unshift({ type: 'url', url: blob.url, alt: 'Unha decorada' });
@@ -322,12 +359,48 @@ module.exports = async (req, res) => {
       }
       const [removed] = index.splice(pos, 1);
       await store.putConfig('gallery', index);
-      // Só apaga o arquivo se a foto foi enviada pela área dela (Vercel
-      // Blob); as fotos que já estavam no site têm URL externa e ficam.
-      if (removed.url && removed.url.includes('.public.blob.vercel-storage.com')) {
-        await store.deleteBlobUrl(removed.url);
-      }
+      await deleteUploadedPhoto(removed.url);
       return res.status(200).json({ ok: true, photos: index.map(galleryToPublic) });
+    }
+
+    if (action === 'get-price-table') {
+      const image = await loadPriceTable();
+      return res.status(200).json({ ok: true, image });
+    }
+
+    // Troca (ou adiciona, se estava removida) a foto da tabela de
+    // valores: a foto nova vai para o Vercel Blob e a URL pública
+    // dela fica guardada na configuração.
+    if (action === 'set-price-table') {
+      const decoded = decodeJpegImage(body.image);
+      if (decoded.error) {
+        return res.status(decoded.status).json({ ok: false, error: decoded.error });
+      }
+      const previous = await loadPriceTable();
+      const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      const blob = await store.putPriceTablePhoto(id, decoded.buffer);
+      await store.putConfig('price-table', {
+        url: blob.url,
+        updatedAt: new Date().toISOString(),
+      });
+      // Apaga o arquivo da foto anterior, se ela tinha sido enviada
+      // pela área dela (a foto padrão externa fica onde está).
+      if (previous && previous !== blob.url) {
+        await deleteUploadedPhoto(previous);
+      }
+      return res.status(200).json({ ok: true, image: blob.url });
+    }
+
+    // Remove a foto da tabela do site: guarda { url: null } e o site
+    // não mostra foto nenhuma ali. Ela pode adicionar outra depois.
+    if (action === 'remove-price-table') {
+      const previous = await loadPriceTable();
+      await store.putConfig('price-table', {
+        url: null,
+        updatedAt: new Date().toISOString(),
+      });
+      await deleteUploadedPhoto(previous);
+      return res.status(200).json({ ok: true, image: null });
     }
 
     return res.status(400).json({ ok: false, error: 'unknown action' });

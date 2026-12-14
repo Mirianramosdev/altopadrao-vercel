@@ -8,6 +8,11 @@
 //   config/services.json                      procedimentos e valores
 //   config/gallery.json                       índice da galeria
 //   gallery/<id>.jpg                          foto enviada pela área dela
+//   config/price-table.json                   foto da tabela de valores
+//                                             ({ url } ou { url: null } =
+//                                             removida; sem arquivo = foto
+//                                             padrão que já estava no site)
+//   price-table/<id>.jpg                      foto da tabela enviada
 //
 // PRIVACIDADE: as URLs do Blob são públicas para quem souber o
 // endereço, e a reserva tem nome e WhatsApp da cliente. Por isso o
@@ -320,6 +325,14 @@ async function putPhoto(id, buffer) {
   });
 }
 
+// Foto da tabela de valores enviada pela área dela.
+async function putPriceTablePhoto(id, buffer) {
+  return put(`price-table/${id}.jpg`, buffer, {
+    access: 'public',
+    contentType: 'image/jpeg',
+  });
+}
+
 async function deleteBlobUrl(url) {
   return del(url);
 }
@@ -343,5 +356,6 @@ module.exports = {
   getConfig,
   putConfig,
   putPhoto,
+  putPriceTablePhoto,
   deleteBlobUrl,
 };
