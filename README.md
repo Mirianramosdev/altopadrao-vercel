@@ -44,6 +44,15 @@ arquivos (ver "Como publicar").
     no índice. Se ainda não houver índice guardado, o site usa as 6
     fotos que já estavam na galeria, na mesma ordem. Foto nova entra
     em primeiro lugar.
+  - Curso: parte "Cursos Disponíveis" do site (banner, nome,
+    descrição e valor). A escolha fica em `config/course.json`:
+    `{ bannerUrl, nome, descricao, valor }` (banner enviado fica em
+    `course/<id>.jpg` no Blob; `bannerUrl: null` = banner removido;
+    textos vazios não aparecem; valor vazio = sem preço no site). Se
+    ainda não houver nada guardado, o site mostra o banner que já
+    estava na página, sem textos. Sem banner, sem nome e sem
+    descrição, a parte de cursos some do site. O botão continua indo
+    para o WhatsApp, com o nome do curso na mensagem quando houver.
   - Tabela de valores: foto logo abaixo do formulário de
     agendamento. A escolha fica em `config/price-table.json`:
     `{ url }` com a foto atual (a enviada fica em
@@ -82,9 +91,11 @@ a chave não lê nada.
 - `public/index.html` e `public/admin.html` — idênticos aos da
   versão com KV (logomarca, cores, galeria, cursos, serviços, sobre,
   Instagram, mapa, rodapé com o botãozinho **Dashboard** e a área
-  dela didática com as 6 seções: Agendamentos, Agendar para uma
+  dela didática com as 7 seções: Agendamentos, Agendar para uma
   cliente, Bloquear dia ou horário, Procedimentos e valores, Fotos
-  da galeria, Tabela de valores (foto)).
+  da galeria, Tabela de valores (foto), Curso (banner e
+  informações)). A foto da tabela de valores é centralizada em
+  qualquer tela (celular e computador).
 - `api/_store.js` — todo o armazenamento no Blob (nomes dos
   arquivos, leitura sem cache, paginação da listagem e a cifragem
   das reservas).
@@ -103,6 +114,9 @@ a chave não lê nada.
 - `api/gallery.js` — `GET` devolve as fotos da galeria na ordem do
   site (`{id, src, alt}`); sem índice guardado, devolve as 6 fotos
   que já estavam no site.
+- `api/course.js` — `GET` devolve o curso (`{banner, nome,
+  descricao, valor}`); sem nada guardado, devolve o banner que já
+  estava no site, sem textos.
 - `api/price-table.js` — `GET` devolve a foto da tabela de valores
   (`{image: "<url>"}` ou `{image: null}` quando ela removeu a foto);
   sem nada guardado, devolve a foto que já estava no site.
@@ -160,6 +174,14 @@ O projeto `altopadrao` já existe na Vercel, com o Blob
    - em **Fotos da galeria**, adicione uma foto do celular → ela
      aparece em primeiro lugar na galeria do site; apague uma foto →
      ela some do site;
+   - em **Curso (banner e informações)**, confira que o banner atual
+     é o que já estava no site; escreva nome, descrição e valor e
+     salve → os textos aparecem no site e o botão do WhatsApp passa a
+     citar o nome do curso; toque em **Remover o banner** e confirme
+     → a imagem some do site (os textos ficam); toque em **Adicionar
+     banner do curso** e escolha uma imagem → ela volta ao site;
+     apague nome e descrição, salve e remova o banner → a parte de
+     cursos some do site;
    - em **Tabela de valores (foto)**, confira que a foto atual é a
      que já estava no site; toque em **Remover a foto** e confirme →
      a foto some do site, sem deixar espaço vazio; toque em
@@ -209,6 +231,12 @@ Vercel. Para nenhuma cliente perder o horário:
   vale o que está guardado no Blob. Apagar todas as fotos deixa a
   galeria vazia (respeitado); a lista de procedimentos não pode ficar
   vazia.
+- **O banner do curso também tem padrão no código** (a URL que já
+  estava no site, em `api/course.js`, `api/admin.js` e como `src`
+  inicial em `public/index.html` — se mudar uma, mude as outras).
+  Nome, descrição e valor começam vazios; o valor é opcional e é
+  formatado no servidor (ex.: "499" vira "499,00"). O banner é
+  comprimido maior (1600px), igual à foto da tabela.
 - **A foto da tabela de valores também tem padrão no código** (a URL
   que já estava no site, em `api/price-table.js`, `api/admin.js` e
   como `src` inicial em `public/index.html` — se mudar uma, mude as
